@@ -1,4 +1,5 @@
-import { supabasePool } from "../db";
+import { supabasePool, withTransaction } from "../db";
+import { createTicketHistoryEntry } from "./ticketHistoryService";
 
 export type TicketComment = {
   id: string;
@@ -14,15 +15,26 @@ export async function createComment(
 ) {
   const { message, ticketId } = data;
 
-  const result = await supabasePool.query(
-    `
+  // Comment + its "commented" history entry are saved together (D-02)
+  return withTransaction(async (client) => {
+    const result = await client.query(
+      `
         INSERT INTO public.ticket_comments (ticket_id, message, created_by)
         VALUES ($1, $2, $3)
         RETURNING *
-        `,
-    [ticketId, message, createdById],
-  );
-  return result.rows[0] as TicketComment;
+      `,
+      [ticketId, message, createdById],
+    );
+    const comment = result.rows[0] as TicketComment;
+
+    // TODO: changed_fields shape is provisional, see DECISIONS.md D-19
+    await createTicketHistoryEntry(client, ticketId, createdById, {
+      actionType: "commented",
+      changedFields: { message: comment.message },
+    });
+
+    return comment;
+  });
 }
 
 export async function getCommentsByTicketId(ticketId: string) {

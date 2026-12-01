@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { supabasePool } from "../db";
 
 export type TicketHistoryEntry = {
@@ -32,6 +33,23 @@ export type ticketHistoryAction =
   | "closed"
   | "reopened";
 
+export type EditableTicketField = "title" | "description" | "status" | "priority";
+
+// D-04: one history entry per changed field, using the most specific action type
+export function getActionTypeForChange(
+  field: EditableTicketField,
+  from: unknown,
+  to: unknown,
+): ticketHistoryAction {
+  if (field === "status") {
+    if (to === "closed") return "closed";
+    if (from === "resolved" || from === "closed") return "reopened";
+    return "status_changed";
+  }
+  if (field === "priority") return "priority_changed";
+  return "updated"; // title, description
+}
+
 export async function getTicketHistoryByTicketId(ticketId: string) {
   const result = await supabasePool.query(
     `
@@ -46,22 +64,22 @@ export async function getTicketHistoryByTicketId(ticketId: string) {
   return result.rows as TicketHistoryEntry[];
 }
 
+// Only called by other services, inside their transaction (D-02).
+// `client` is the transaction's connection, so this insert is saved or rolled back
+// together with the ticket update / comment that caused it.
 export async function createTicketHistoryEntry(
+  client: PoolClient,
   ticketId: string,
-  actor: { id: string; permLevel: string },
+  actorId: string,
   data: {
     actionType: ticketHistoryAction;
     changedFields?: Record<string, unknown> | null;
   },
 ) {
-  const userRes = await supabasePool.query(
-    `SELECT name FROM public.users WHERE id = $1`,
-    [actor.id],
-  );
-
-  const actorName = userRes.rows[0]?.name ?? "Unknown";
-
-  const result = await supabasePool.query(
+  // INSERT ... SELECT builds the new row from the actor's users row, so the
+  // name and perm level snapshot (D-16) are looked up in the same query.
+  // COALESCE swaps a NULL name for 'Unknown' because actor_name is NOT NULL.
+  const result = await client.query(
     `
     INSERT INTO public.ticket_history
     (
@@ -72,17 +90,18 @@ export async function createTicketHistoryEntry(
       action_type,
       changed_fields
     )
-    VALUES ($1, $2, $3, $4, $5, $6)
+    SELECT
+      $1,
+      u.id,
+      COALESCE(u.name, 'Unknown'),
+      u.perm_level,
+      $2,
+      $3
+    FROM public.users u
+    WHERE u.id = $4
     RETURNING *
     `,
-    [
-      ticketId,
-      actor.id,
-      actorName,
-      actor.permLevel,
-      data.actionType,
-      data.changedFields ?? null,
-    ],
+    [ticketId, data.actionType, data.changedFields ?? null, actorId],
   );
   return result.rows[0] as TicketHistoryEntry;
 }

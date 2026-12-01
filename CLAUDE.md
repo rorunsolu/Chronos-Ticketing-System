@@ -32,7 +32,8 @@ Raw SQL is deliberate: I'm using it to get better at SQL. Don't suggest an ORM o
 | Frontend lint | `cd frontend; npm run lint` |
 | Backend type check | `cd backend; npx tsc --noEmit` |
 | Storybook | `cd frontend; npm run storybook` |
-| Tests | None set up yet. Vitest is installed but has no npm script. |
+| Backend tests | `cd backend; npm test` (Vitest, single run) · `npm run test:watch` (reruns on save) |
+| Frontend tests | None yet. Vitest is installed but has no npm script. |
 | New migration | `cd backend; npx supabase migration new <name>` |
 
 ## Architecture
@@ -48,6 +49,7 @@ Rules:
 - Use existing shadcn/ui components (`frontend/src/components/ui/`) before creating new UI primitives. Don't hand-edit generated `ui/` files without reason.
 - Styling (D-07): shadcn + Tailwind is primary. SCSS only for minor style changes. Mantine is installed but **don't use it** unless I say so or you ask first.
 - DB columns are `snake_case` and returned as-is to the frontend. Request bodies use `camelCase`.
+- **Testing:** put business rules (permissions, status transitions, SLA maths, history action types) in small pure functions that take inputs and return a decision, so they can be unit-tested without the database. Tests go next to the file they test as `*.test.ts`, and use `it.each` tables for rule cases. Don't write tests that hit the real Supabase DB.
 - Types are currently duplicated in `frontend/src/common/types.ts` and the backend services. Keep both in sync when changing one.
 
 ## Authentication

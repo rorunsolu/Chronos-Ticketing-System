@@ -118,38 +118,6 @@ const Ticket = () => {
     return { json, updationPayload };
   };
 
-  const createHistory = async (payload: {
-    // handling the mutation process inside the other mutations after they themselves succeed might remove the need for this function?
-    //actorId: string;
-    // actorName: string; service file sources this data itself
-    //actorPermLevel: string; controller file sources this data itself
-    actionType:
-      | "created"
-      | "updated"
-      | "assigned"
-      | "unassigned"
-      | "status_changed"
-      | "priority_changed"
-      | "commented"
-      | "closed"
-      | "reopened";
-    changedFields?: Record<string, unknown> | null;
-  }) => {
-    const response = await fetch(`/api/tickets/${id}/history`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${session?.access_token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-      throw new Error("Failed to create ticket history");
-    }
-
-    return response.json();
-  };
-
   // Flow
 
   // 1. User triggers a mutation
@@ -166,42 +134,23 @@ const Ticket = () => {
 
   // 4. If successful, mutation can trigger and optional action
   // 4.a commentMutation clears message/comment local state/field
-  // 4.b ticketUpdateMutation invalidates queries
+  // 4.b both invalidate queries
+  // History is written by the backend in the same transaction as the update/comment (D-02),
+  // so here we only refetch it.
 
   const ticketUpdateMutation = useMutation({
     mutationFn: updateTicketInfo,
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
-      if (data?.updationPayload) {
-        // this stage needs to be repeated in other mutation no?
-        historyMutation.mutate({
-          //actorId: session?.user?.sub ?? session?.user?.id ?? "",
-          actionType: "updated", // needs to change depending on the action
-          changedFields: data.updationPayload,
-        });
-      }
-    },
-  });
-
-  const historyMutation = useMutation({
-    mutationFn: createHistory,
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["ticketHistory", id],
-      });
+      queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
+      queryClient.invalidateQueries({ queryKey: ["ticketHistory", id] });
     },
   });
 
   const commentMutation = useMutation({
     mutationFn: createTicketComment,
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["ticketComments", id],
-      });
-      historyMutation.mutate({
-        actionType: "commented",
-        changedFields: { message },
-      });
+      queryClient.invalidateQueries({ queryKey: ["ticketComments", id] });
+      queryClient.invalidateQueries({ queryKey: ["ticketHistory", id] });
       setMessage("");
     },
   });

@@ -1,4 +1,16 @@
-import { supabasePool } from "../db";
+import { supabasePool, withTransaction } from "../db";
+import {
+  createTicketHistoryEntry,
+  getActionTypeForChange,
+  type EditableTicketField,
+} from "./ticketHistoryService";
+
+const EDITABLE_FIELDS: EditableTicketField[] = [
+  "title",
+  "description",
+  "status",
+  "priority",
+];
 
 export type Ticket = {
   id: string;
@@ -89,31 +101,59 @@ export async function getTicketById(id: string, createdById: string) {
   return result.rows[0];
 } // FIXME: This technically only gets tickets for the logged in user not all tickets in general
 
+// Updates the ticket and writes one history entry per changed field, all in
+// one transaction (D-02, D-04).
 export async function updateTicket(
   id: string,
-  createdById: string,
-  data: {
-    title?: string;
-    description?: string;
-    status?: string;
-    priority?: string;
-  },
+  actorId: string,
+  data: Partial<Pick<Ticket, EditableTicketField>>,
 ) {
-  const result = await supabasePool.query(
-    `
-      update public.tickets
-      set
-        title = coalesce($1, title),
-        description = coalesce($2, description),
-        status = coalesce($3, status),
-        priority = coalesce($4, priority),
-        updated_at = now()
-      where id = $5 and created_by = $6
-      returning *
-    `,
-    [data.title, data.description, data.status, data.priority, id, createdById],
-  );
-  return result.rows[0];
+  return withTransaction(async (client) => {
+    // FOR UPDATE locks this row until COMMIT, so two simultaneous edits can't
+    // both read the same "before" values and log conflicting history.
+    // Ownership check (created_by) unchanged for now; role-based access is D-03.
+    const existing = await client.query<Ticket>(
+      `
+        SELECT *
+        FROM public.tickets
+        WHERE id = $1 AND created_by = $2
+        FOR UPDATE
+      `,
+      [id, actorId],
+    );
+    const before = existing.rows[0];
+    if (!before) return undefined; // controller turns this into a 404
+
+    const changedFields = EDITABLE_FIELDS.filter(
+      (field) => data[field] !== undefined && data[field] !== before[field],
+    );
+    if (changedFields.length === 0) return before; // nothing to save or log
+
+    const updated = await client.query<Ticket>(
+      `
+        UPDATE public.tickets
+        SET
+          title = COALESCE($1, title),
+          description = COALESCE($2, description),
+          status = COALESCE($3, status),
+          priority = COALESCE($4, priority),
+          updated_at = NOW()
+        WHERE id = $5
+        RETURNING *
+      `,
+      [data.title, data.description, data.status, data.priority, id],
+    );
+
+    // TODO: changed_fields shape is provisional, see DECISIONS.md D-19
+    for (const field of changedFields) {
+      await createTicketHistoryEntry(client, id, actorId, {
+        actionType: getActionTypeForChange(field, before[field], data[field]),
+        changedFields: { [field]: { from: before[field], to: data[field] } },
+      });
+    }
+
+    return updated.rows[0];
+  });
 }
 
 export async function setStatus(id: string, status: string) {

@@ -14,6 +14,8 @@ Phase order is a suggestion — reorder freely.
 - [x] Remove boilerplate extras (TanStack Router, translation lib, Docker)
 - [x] Storybook installed
 - [x] Supabase project + CLI migrations
+- [x] Backend unit tests set up (Vitest): `getActionTypeForChange`, `canCLoseTicket`
+- [ ] Backend integration tests for services/SQL. Needs a separate test DB (local Supabase requires Docker Desktop), so revisit once the services settle.
 - [ ] Shared types: root `shared/` folder with generated Supabase types plus app types; replace the duplicated FE/BE types (**D-08**)
 - [ ] Remove remaining boilerplate leftovers (items marked "unused" / "empty" in `FILE_STRUCTURE.md`)
 
@@ -23,7 +25,13 @@ Phase order is a suggestion — reorder freely.
 - [x] View your tickets list
 - [~] Ticket detail page: edit title, description, priority, status
 - [x] Comments on a ticket
-- [~] Ticket history / audit trail. Move history writes to the backend (**D-02**), log one entry per changed field with specific action types (**D-04**), make `changed_fields` NOT NULL (**D-05**)
+- [~] Ticket history / audit trail
+  - [x] Move history writes to the backend, in one transaction with the change (**D-02**)
+  - [x] One entry per changed field with specific action types (**D-04**)
+  - [ ] Decide the `changed_fields` shape (**D-19**)
+  - [ ] Make `changed_fields` NOT NULL via migration (**D-05**)
+  - [ ] Log a `created` entry when a ticket is created
+  - [ ] Show the `changed_fields` details in the history UI (e.g. "Status: open → pending")
 - [~] Account page: view/edit name. Remove `permLevel` from `PATCH /api/profile` (**D-06**)
 - [ ] Recalculate SLA deadlines from `NOW()` when priority changes; skip `response_due_at` if already responded (**D-15**)
 - [ ] Close ticket (controller exists, not routed) (**D-01**, **D-17**)

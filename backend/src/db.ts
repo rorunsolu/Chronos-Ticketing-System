@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import dotenv from "dotenv";
 
 // https://node-postgres.com/guides/project-structure
@@ -17,3 +17,26 @@ export const supabasePool = new Pool({
     rejectUnauthorized: false,
   },
 });
+
+// Runs fn inside BEGIN/COMMIT on a single checked-out connection ("client").
+// If anything inside fn throws, the whole transaction is rolled back, so either
+// every query in fn is saved or none are.
+// A transaction must stay on one connection, which is why fn receives `client`
+// and must use client.query(...) rather than supabasePool.query(...).
+export async function withTransaction<T>(
+  fn: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await supabasePool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    // Always hand the connection back to the pool, even after an error
+    client.release();
+  }
+}

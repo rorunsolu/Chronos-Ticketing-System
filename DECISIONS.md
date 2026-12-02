@@ -181,8 +181,8 @@ These replaced the old text columns with CHECK constraints (migrations 2026-08-2
 
 ### D-15 · SLA deadlines follow the ticket's priority
 
-**Status:** Decided (not yet implemented)
-`createTicket` looks up the `sla_policies` row for the ticket's priority and stores `response_due_at` and `resolution_due_at`. `updateTicket` currently does **not** recalculate them when the priority changes.
+**Status:** Decided (priority change implemented 2026-12-02 in `updateTicket`, maths in `getSlaDeadlines`; reopen is part of D-09)
+`createTicket` looks up the `sla_policies` row for the ticket's priority and stores `response_due_at` and `resolution_due_at`.
 
 **Decision:**
 

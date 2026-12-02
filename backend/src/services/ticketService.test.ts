@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getCloseDecision,
   getEditDecision,
+  getSlaDeadlines,
   type Ticket,
   type TicketStatus,
 } from "./ticketService";
@@ -74,4 +75,30 @@ describe("getEditDecision", () => {
       expect(getEditDecision(ticket, { sub, appRole }, changes)).toBe(expected);
     },
   );
+});
+
+// D-15: a priority change recalculates deadlines from the moment of the change.
+describe("getSlaDeadlines", () => {
+  const urgent = {
+    id: "urgent-policy",
+    first_response_minutes: 30,
+    resolution_minutes: 240,
+  };
+  const changedAt = new Date("2026-12-02T10:00:00Z");
+
+  it("counts both deadlines from the change when there's been no response yet", () => {
+    expect(getSlaDeadlines(urgent, changedAt, false)).toEqual({
+      slaPolicyId: "urgent-policy",
+      responseDueAt: new Date("2026-12-02T10:30:00Z"),
+      resolutionDueAt: new Date("2026-12-02T14:00:00Z"),
+    });
+  });
+
+  it("only moves the resolution deadline once the ticket has been responded to", () => {
+    expect(getSlaDeadlines(urgent, changedAt, true)).toEqual({
+      slaPolicyId: "urgent-policy",
+      responseDueAt: null,
+      resolutionDueAt: new Date("2026-12-02T14:00:00Z"),
+    });
+  });
 });

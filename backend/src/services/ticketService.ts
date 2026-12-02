@@ -156,6 +156,39 @@ export function getCloseDecision(ticket: Ticket, actor: Actor): CloseDecision {
   return "ok";
 }
 
+export type SlaPolicy = {
+  id: string;
+  first_response_minutes: number;
+  resolution_minutes: number;
+};
+
+export type SlaDeadlines = {
+  slaPolicyId: string;
+  responseDueAt: Date | null; // null = keep the current response_due_at
+  resolutionDueAt: Date;
+};
+
+const MINUTE_MS = 60 * 1000;
+
+// D-15 (and D-09 on reopen): deadlines count from `from`, usually now.
+// Once the ticket has had its first response, that target is met, so only the
+// resolution deadline moves.
+export function getSlaDeadlines(
+  policy: SlaPolicy,
+  from: Date,
+  alreadyResponded: boolean,
+): SlaDeadlines {
+  return {
+    slaPolicyId: policy.id,
+    responseDueAt: alreadyResponded
+      ? null
+      : new Date(from.getTime() + policy.first_response_minutes * MINUTE_MS),
+    resolutionDueAt: new Date(
+      from.getTime() + policy.resolution_minutes * MINUTE_MS,
+    ),
+  };
+}
+
 export type UpdateTicketResult =
   | { ok: true; ticket: Ticket }
   | { ok: false; reason: "not_found" | Exclude<EditDecision, "ok"> };
@@ -195,6 +228,31 @@ export async function updateTicket(
 
     if (changedFields.length === 0) return { ok: true, ticket: before }; // nothing to save or log
 
+    // D-15: a priority change moves the ticket onto the new priority's SLA policy,
+    // with deadlines counted from now. null values below mean "leave as is".
+    let sla: SlaDeadlines | null = null;
+    if (changes.priority !== undefined) {
+      const policy = await client.query<SlaPolicy>(
+        `
+          SELECT id, first_response_minutes, resolution_minutes
+          FROM public.sla_policies
+          WHERE priority = $1
+        `,
+        [changes.priority],
+      );
+      if (!policy.rows[0]) {
+        // Throwing rolls the whole transaction back
+        throw new Error(`No SLA policy for priority "${changes.priority}"`);
+      }
+      sla = getSlaDeadlines(
+        policy.rows[0],
+        new Date(),
+        before.first_responded_at !== null,
+      );
+    }
+
+    // COALESCE($n, column) keeps the current value when $n is NULL,
+    // so one statement handles any combination of changed fields.
     const updated = await client.query<Ticket>(
       `
         UPDATE public.tickets
@@ -203,8 +261,11 @@ export async function updateTicket(
           description = COALESCE($2, description),
           status = COALESCE($3, status),
           priority = COALESCE($4, priority),
+          sla_policy_id = COALESCE($5, sla_policy_id),
+          response_due_at = COALESCE($6, response_due_at),
+          resolution_due_at = COALESCE($7, resolution_due_at),
           updated_at = NOW()
-        WHERE id = $5
+        WHERE id = $8
         RETURNING *
       `,
       [
@@ -212,6 +273,9 @@ export async function updateTicket(
         changes.description,
         changes.status,
         changes.priority,
+        sla?.slaPolicyId,
+        sla?.responseDueAt,
+        sla?.resolutionDueAt,
         id,
       ],
     );

@@ -16,7 +16,7 @@ _Last updated: 2026-12-01_
 - [x] Remove boilerplate extras (TanStack Router, translation lib, Docker)
 - [x] Storybook installed
 - [x] Supabase project + CLI migrations
-- [x] Backend unit tests set up (Vitest): `getActionTypeForChange`, `getCloseDecision`, `getEditDecision`
+- [x] Backend unit tests set up (Vitest): `getActionTypeForChange`, `getCloseDecision`, `getEditDecision`, `getSlaDeadlines`
 - [ ] Backend integration tests for services/SQL. Needs a separate test DB (local Supabase requires Docker Desktop), so revisit once the services settle.
 - [ ] Shared types: root `shared/` folder with generated Supabase types plus app types; replace the duplicated FE/BE types (**D-08**)
 - [ ] Remove remaining boilerplate leftovers (items marked "unused" / "empty" in `FILE_STRUCTURE.md`)
@@ -38,7 +38,7 @@ _Last updated: 2026-12-01_
   - [x] Log a `created` entry when a ticket is created
   - [ ] Show the `changed_fields` details in the history UI (e.g. "Status: open → pending")
 - [x] Account page: view/edit name. Remove `permLevel` from `PATCH /api/profile` (**D-06**)
-- [ ] Recalculate SLA deadlines from `NOW()` when priority changes; skip `response_due_at` if already responded (**D-15**)
+- [x] Recalculate SLA deadlines from `NOW()` when priority changes; skip `response_due_at` if already responded (**D-15**)
 - [x] Close ticket: `POST /api/tickets/:id/close` + "Close ticket" button (**D-01**, **D-17**)
 - [ ] Show comment author name (comments currently show only message + timestamp)
 - [ ] Human-readable dates in comments/history

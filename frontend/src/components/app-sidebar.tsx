@@ -44,6 +44,11 @@ const data = {
       icon: <LayoutDashboardIcon />,
     },
     {
+      title: "Dashmvp",
+      url: "/dashmvp",
+      icon: <LayoutDashboardIcon />,
+    },
+    {
       title: "Tickets",
       url: "/tickets",
       icon: <FolderIcon />,

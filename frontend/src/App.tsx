@@ -3,7 +3,8 @@ import AuthenticatedLayout from "@/components/AuthenticatedLayout";
 import { ThemeProvider } from "@/components/theme-provider";
 import "@/index.css";
 import Account from "@/pages/Account";
-import Page from "@/app/dashboard/page";
+import DashMvp from "@/pages/DashMvp";
+//import Page from "@/app/dashboard/page";
 import LoginPage from "@/pages/LoginPage";
 import SignupPage from "@/pages/SignupPage";
 import Tickets from "@/pages/Tickets";
@@ -14,6 +15,7 @@ import Landing from "@/pages/Landing";
 import { UserAuth } from "@/context/AuthContext";
 import { Navigate } from "react-router-dom";
 import Ticket from "./pages/Ticket";
+import Dashboard from "./pages/Dashboard";
 
 const App = (): FunctionComponent => {
   const { session } = UserAuth();
@@ -68,7 +70,19 @@ const App = (): FunctionComponent => {
           element={
             session ? (
               <AuthenticatedLayout>
-                <Page />
+                <Dashboard />
+              </AuthenticatedLayout>
+            ) : (
+              <Navigate to="/landing" />
+            )
+          }
+        />
+        <Route
+          path="/dashmvp"
+          element={
+            session ? (
+              <AuthenticatedLayout>
+                <DashMvp />
               </AuthenticatedLayout>
             ) : (
               <Navigate to="/landing" />

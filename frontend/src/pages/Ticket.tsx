@@ -1,4 +1,16 @@
 import { UserAuth } from "@/context/AuthContext";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
 import {
   type Ticket,
   type TicketComment,
@@ -206,156 +218,163 @@ const Ticket = () => {
   if (historyLoading) return <p>Loading ticket history...</p>;
 
   const isUnchanged =
-    // FIXME: THIS ISNT HAVING ANY AFFECT
     title === ticketInfo.title &&
     description === ticketInfo.description &&
     priority === ticketInfo.priority &&
     status === ticketInfo.status;
 
   return (
-    <div>
-      <div className="flex flex-col gap-2 border border-gray-300 rounded-sm p-3">
-        <h3>Ticket Details</h3>
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            ticketUpdateMutation.mutate();
-          }}
-        >
-          <input
-            onChange={(e) => setTitle(e.target.value)}
-            value={title}
-            className="border border-gray-300 rounded-sm p-2"
-          />
+    <div className="p-6 space-y-6">
+      <div className="rounded-lg border border-input bg-background p-6">
+        <h2 className="text-lg font-semibold">Ticket Details</h2>
+        <Separator className="my-4" />
 
-          <input
-            onChange={(e) => setDescription(e.target.value)}
-            value={description}
-            className="border border-gray-300 rounded-sm p-2"
-          />
-          <select
-            value={priority}
-            onChange={(e) => setPriority(e.target.value)}
-            className="border border-gray-300 rounded-sm p-2 max-w-32"
-          >
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="urgent">Urgent</option>
-          </select>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="border border-gray-300 rounded-sm p-2 max-w-32"
-          >
-            <option value="open">Open</option>
-            <option value="in_progress">In Progress</option>
-            <option value="pending">Pending</option>
-            <option value="resolved">Resolved</option>
-            <option value="closed">Closed</option>
-          </select>
+        <form className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="md:col-span-2 space-y-4">
+            <Field>
+              <FieldLabel>Title</FieldLabel>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Ticket title"
+              />
+            </Field>
 
-          <div className="flex justify-end mt-4">
-            <button
-              type="submit"
-              disabled={isUnchanged || ticketUpdateMutation.isPending}
-              className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-            >
-              {ticketUpdateMutation.isPending ? "Updating..." : "Update ticket"}
-            </button>
+            <Field>
+              <FieldLabel>Description</FieldLabel>
+              <Textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={4}
+              />
+            </Field>
+          </div>
+
+          <div className="space-y-4">
+            <Field>
+              <FieldLabel>Priority</FieldLabel>
+              <Select
+                value={priority}
+                onValueChange={(v) => setPriority(v)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select priority" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="urgent">Urgent</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field>
+              <FieldLabel>Status</FieldLabel>
+              <Select
+                value={status}
+                onValueChange={(v) => setStatus(v)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="open">Open</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="resolved">Resolved</SelectItem>
+                  <SelectItem value="closed">Closed</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <div className="flex justify-end mt-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  /* go back handler - keep as placeholder */
+                }}
+              >
+                Go back
+              </Button>
+              <Button
+                className="ml-2"
+                onClick={() => ticketUpdateMutation.mutate()}
+                disabled={isUnchanged || ticketUpdateMutation.isPending}
+              >
+                {ticketUpdateMutation.isPending ? "Updating..." : "Update"}
+              </Button>
+            </div>
           </div>
         </form>
       </div>
 
-      {/* TODO: Modal: each button locked behind appropriate perm levels */}
-      {/* <div className="flex flex-col gap-2 ">
-        <button className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded w-fit">
-          Resolve Ticket
-        </button>
-        <button className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded w-fit">
-          Close Ticket
-        </button>
-        <button className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded w-fit">
-          Delete Ticket
-        </button>
-      </div> */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="rounded-lg border border-input bg-background p-4">
+          <h3 className="font-semibold mb-2">Comments</h3>
+          {commentsError && <p>Error loading comments</p>}
 
-      <div className="flex flex-col mt-3 border border-gray-300 rounded-sm p-3">
-        {commentsError && (
-          <div className="flex flex-col gap-2">
-            <p>Error loading comments</p>
-          </div>
-        )}
-        {comments?.length === 0 ? (
-          <p>No comments yet</p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {comments?.length === 0 ? (
+          <div className="space-y-3">
+            {(comments ?? []).length === 0 ? (
               <p>No comments yet</p>
             ) : (
               (comments ?? []).map((comment: TicketComment) => (
                 <article
                   key={comment.id}
-                  className="flex flex-col gap-2 border border-gray-300  rounded-sm p-3"
+                  className="rounded-md border border-input bg-input/30 p-3"
                 >
-                  <p>{comment.message}</p>
-                  <p>{comment.created_at}</p>
+                  <p className="mb-1">{comment.message}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {comment.created_at}
+                  </p>
                 </article>
               ))
             )}
           </div>
-        )}
-        <div className="flex flex-col">
+
           <form
-            className="flex flex-col gap-2"
+            className="mt-4"
             onSubmit={(e) => {
               e.preventDefault();
               commentMutation.mutate();
             }}
           >
-            <input
-              type="text"
-              placeholder="Comment"
-              onChange={(e) => setMessage(e.target.value)}
-              value={message}
-              className="mt-2 border border-gray-300 rounded-sm p-2"
-            />
-            <div className="flex justify-end mt-3">
-              <button
-                type="submit"
-                className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded w-fit"
-              >
-                Submit
-              </button>
+            <Field>
+              <Textarea
+                placeholder="Write a comment..."
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                rows={3}
+              />
+            </Field>
+            <div className="flex justify-end mt-2">
+              <Button type="submit">Submit</Button>
             </div>
           </form>
         </div>
-      </div>
 
-      <div className="flex flex-col mt-3 border border-gray-300 rounded-sm p-3">
-        <h4 className="font-bold mb-2">History</h4>
-        <div className="flex flex-col gap-2">
-          {historyError && (
-            <div className="flex flex-col gap-2">
-              <p>Error loading history</p>
-            </div>
-          )}
+        <div className="rounded-lg border border-input bg-background p-4">
+          <h3 className="font-semibold mb-2">History</h3>
+          {historyError && <p>Error loading history</p>}
 
-          <div className="flex flex-col gap-2">
-            {history?.length === 0 ? (
+          <div className="space-y-3">
+            {(history ?? []).length === 0 ? (
               <p>No history yet</p>
             ) : (
               (history ?? []).map((entry: TicketHistoryEntry) => (
-                // TODO: Clicking on the author's name should take you to their profile
-                // TODO: Date should use the "days ago" format
                 <article
                   key={entry.id}
-                  className="flex flex-col gap-2 border border-gray-300 rounded-sm p-3"
+                  className="rounded-md border border-input bg-input/30 p-3"
                 >
-                  <p>{entry.actor_name}</p>
-                  <p>{entry.action_type}</p>
-                  <p>{entry.created_at}</p>
+                  <p className="font-medium">
+                    {entry.actor_name}{" "}
+                    <span className="text-sm text-muted-foreground">
+                      • {entry.action_type}
+                    </span>
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {entry.created_at}
+                  </p>
                 </article>
               ))
             )}

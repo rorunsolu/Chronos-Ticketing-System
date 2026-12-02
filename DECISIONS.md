@@ -45,8 +45,8 @@ Until now the frontend POSTs to `/history` after each successful mutation (`page
 
 ### D-03 · Ticket visibility per permission level
 
-**Status:** Decided (not yet implemented)
-Every ticket query currently returns only tickets the current user created (see the FIXMEs in `ticketService.ts`).
+**Status:** Decided (editing rules implemented 2026-12-02 in `getEditDecision`, used by `PATCH /api/tickets/:id`; visibility not yet implemented)
+The list and detail queries still return only tickets the current user created (see the FIXMEs in `ticketService.ts`).
 
 **Decision:**
 
@@ -202,8 +202,8 @@ These replaced the old text columns with CHECK constraints (migrations 2026-08-2
 
 ### D-17 · Closing permissions
 
-**Status:** Decided (closing not yet routed)
-Agents and admins can close any ticket. A `user` can close tickets they created. This matches the existing `canCLoseTicket`.
+**Status:** Decided (implemented 2026-12-02: `POST /api/tickets/:id/close`, rule in `getCloseDecision`)
+Agents and admins can close any ticket. A `user` can close tickets they created. 
 
 **Why:** _(confirm)_
 

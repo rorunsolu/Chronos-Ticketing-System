@@ -123,11 +123,29 @@ const Ticket = () => {
     });
 
     if (!response.ok) {
-      throw new Error("Failed to update ticket info");
+      // The backend explains 403s (e.g. "Closed tickets can't be edited", D-03)
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.message ?? "Failed to update ticket info");
     }
 
     const json = await response.json();
     return { json, updationPayload };
+  };
+
+  const closeTicket = async () => {
+    const response = await fetch(`/api/tickets/${id}/close`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${session?.access_token}`,
+      },
+    });
+
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.message ?? "Failed to close ticket");
+    }
+
+    return response.json();
   };
 
   // Flow
@@ -152,6 +170,14 @@ const Ticket = () => {
 
   const ticketUpdateMutation = useMutation({
     mutationFn: updateTicketInfo,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
+      queryClient.invalidateQueries({ queryKey: ["ticketHistory", id] });
+    },
+  });
+
+  const closeMutation = useMutation({
+    mutationFn: closeTicket,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
       queryClient.invalidateQueries({ queryKey: ["ticketHistory", id] });
@@ -298,6 +324,17 @@ const Ticket = () => {
                 Go back
               </Button>
               <Button
+                type="button"
+                variant="destructive"
+                className="ml-2"
+                onClick={() => closeMutation.mutate()}
+                disabled={
+                  ticketInfo.status === "closed" || closeMutation.isPending
+                }
+              >
+                {closeMutation.isPending ? "Closing..." : "Close ticket"}
+              </Button>
+              <Button
                 className="ml-2"
                 onClick={() => ticketUpdateMutation.mutate()}
                 disabled={isUnchanged || ticketUpdateMutation.isPending}
@@ -305,6 +342,11 @@ const Ticket = () => {
                 {ticketUpdateMutation.isPending ? "Updating..." : "Update"}
               </Button>
             </div>
+            {(ticketUpdateMutation.error || closeMutation.error) && (
+              <p className="text-sm text-destructive text-right">
+                {(ticketUpdateMutation.error ?? closeMutation.error)?.message}
+              </p>
+            )}
           </div>
         </form>
       </div>

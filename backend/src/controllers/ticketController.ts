@@ -48,24 +48,43 @@ export async function getTicketById(req: AuthedRequest, res: Response) {
   }
 }
 
+// Messages for each reason the service refuses a change
+const FORBIDDEN_MESSAGES = {
+  not_owner: "You can only edit your own tickets",
+  ticket_closed: "Closed tickets can't be edited",
+  status_not_allowed: "You can only change the status to closed",
+  forbidden: "Not authorized to close this ticket",
+} as const;
+
+function getActor(req: AuthedRequest): ticketService.Actor {
+  return {
+    sub: req.user?.sub as string,
+    appRole: req.user?.appRole as string | undefined,
+  };
+}
+
 export async function updateTicket(req: AuthedRequest, res: Response) {
   try {
     const { id } = req.params as { id: string };
-    const createdById = req.user?.sub as string;
     const { title, description, status, priority } = req.body;
 
-    const ticket = await ticketService.updateTicket(id, createdById, {
+    const result = await ticketService.updateTicket(id, getActor(req), {
       title,
       description,
       status,
       priority,
     });
 
-    if (!ticket) {
-      return res.status(404).json({ message: "Ticket not found" });
+    if (!result.ok) {
+      if (result.reason === "not_found") {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+      return res
+        .status(403)
+        .json({ message: FORBIDDEN_MESSAGES[result.reason] });
     }
 
-    res.json(ticket);
+    res.json(result.ticket);
     console.log("Ticket updated with ID:", id);
   } catch (error) {
     console.error(error);
@@ -76,31 +95,23 @@ export async function updateTicket(req: AuthedRequest, res: Response) {
 export async function closeTicket(req: AuthedRequest, res: Response) {
   try {
     const { id } = req.params as { id: string };
-    const createdById = req.user?.sub as string;
-    const permLevel = req.user?.appRole as string;
 
-    const ticket = await ticketService.getTicketById(id, createdById);
+    const result = await ticketService.closeTicket(id, getActor(req));
 
-    if (!ticket) {
-      return res.status(404).json({ message: "Ticket not found" });
-    }
-
-    if (
-      !ticketService.canCLoseTicket(ticket, {
-        sub: createdById,
-        appRole: permLevel,
-      })
-    ) {
+    if (!result.ok) {
+      if (result.reason === "not_found") {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+      if (result.reason === "already_closed") {
+        return res.status(409).json({ message: "Ticket is already closed" });
+      }
       return res
         .status(403)
-        .json({ message: "Not authorized to close this ticket" });
+        .json({ message: FORBIDDEN_MESSAGES[result.reason] });
     }
 
-    // FIXME: Closing a ticket only works when I change another field at the same time
-
-    const updated = await ticketService.setStatus(id, "closed");
     console.log("Ticket closed with ID:", id);
-    res.json(updated);
+    res.json(result.ticket);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Server error" });

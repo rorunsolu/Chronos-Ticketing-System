@@ -16,7 +16,7 @@ _Last updated: 2026-12-01_
 - [x] Remove boilerplate extras (TanStack Router, translation lib, Docker)
 - [x] Storybook installed
 - [x] Supabase project + CLI migrations
-- [x] Backend unit tests set up (Vitest): `getActionTypeForChange`, `canCLoseTicket`
+- [x] Backend unit tests set up (Vitest): `getActionTypeForChange`, `getCloseDecision`, `getEditDecision`
 - [ ] Backend integration tests for services/SQL. Needs a separate test DB (local Supabase requires Docker Desktop), so revisit once the services settle.
 - [ ] Shared types: root `shared/` folder with generated Supabase types plus app types; replace the duplicated FE/BE types (**D-08**)
 - [ ] Remove remaining boilerplate leftovers (items marked "unused" / "empty" in `FILE_STRUCTURE.md`)
@@ -39,12 +39,15 @@ _Last updated: 2026-12-01_
   - [ ] Show the `changed_fields` details in the history UI (e.g. "Status: open → pending")
 - [x] Account page: view/edit name. Remove `permLevel` from `PATCH /api/profile` (**D-06**)
 - [ ] Recalculate SLA deadlines from `NOW()` when priority changes; skip `response_due_at` if already responded (**D-15**)
-- [ ] Close ticket (controller exists, not routed) (**D-01**, **D-17**)
+- [x] Close ticket: `POST /api/tickets/:id/close` + "Close ticket" button (**D-01**, **D-17**)
 - [ ] Show comment author name (comments currently show only message + timestamp)
 - [ ] Human-readable dates in comments/history
 
 ## Phase 2 — Roles & agent workflow
-- [ ] Role-based ticket visibility and edit rules (**D-03**)
+- [~] Role-based ticket visibility and edit rules (**D-03**). Edit rules done (`PATCH`); visibility (list/detail, comments, history) still owner-only
+  - [ ] Let agents/admins see all tickets in `GET /api/tickets` and `GET /api/tickets/:id`. Until then they can edit/close other people's tickets via the API but can't open them in the UI.
+  - [ ] Ticket page: only show the status options the current user can set (a `user` can only pick "Closed"; the backend already refuses the rest). Needs the page to know the user's permission level.
+  - [ ] Decide whether users should get `404` instead of `403` when editing/closing someone else's ticket. `GET` returns 404, so the 403 confirms the ticket exists (low risk with UUIDs).
 - [ ] Assign / unassign tickets (Assigned to)
 - [ ] Reopen tickets: agents/admins only, from `resolved`/`closed`, goes to `in_progress`, SLA recalculated from the time of reopening (**D-09**)
 - [ ] Track `first_responded_at` (first agent reply)

@@ -4,6 +4,7 @@ import {
   createTicket,
   getTicketById,
   updateTicket,
+  closeTicket,
 } from "../controllers/ticketController";
 import { requireAuth } from "../middleware/authMw";
 
@@ -13,5 +14,6 @@ router.get("/", requireAuth, getTickets);
 router.post("/", requireAuth, createTicket);
 router.get("/:id", requireAuth, getTicketById);
 router.patch("/:id", requireAuth, updateTicket);
+router.post("/:id/close", requireAuth, closeTicket);
 
 export default router;

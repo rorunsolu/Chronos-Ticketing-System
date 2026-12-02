@@ -117,33 +117,83 @@ export async function getTicketById(id: string, createdById: string) {
   return result.rows[0];
 } // FIXME: This technically only gets tickets for the logged in user not all tickets in general
 
+// The signed-in user, from requireAuth (req.user)
+export type Actor = { sub: string; appRole: string | undefined };
+
+function isStaff(actor: Actor) {
+  return actor.appRole === "agent" || actor.appRole === "admin";
+}
+
+// D-03 editing rules. `changes` should only hold fields that actually change.
+// Agents/admins can edit any ticket. A user can only edit their own ticket,
+// not once it's closed, and the only status change they can make is closing it.
+export type EditDecision =
+  | "ok"
+  | "not_owner"
+  | "ticket_closed"
+  | "status_not_allowed";
+
+export function getEditDecision(
+  ticket: Ticket,
+  actor: Actor,
+  changes: Partial<Pick<Ticket, EditableTicketField>>,
+): EditDecision {
+  if (isStaff(actor)) return "ok";
+  if (actor.sub !== ticket.created_by) return "not_owner";
+  if (ticket.status === "closed") return "ticket_closed";
+  if (changes.status !== undefined && changes.status !== "closed") {
+    return "status_not_allowed";
+  }
+  return "ok";
+}
+
+// D-17: agents/admins can close any ticket; a user can close tickets they created.
+export type CloseDecision = "ok" | "forbidden" | "already_closed";
+
+export function getCloseDecision(ticket: Ticket, actor: Actor): CloseDecision {
+  if (!isStaff(actor) && actor.sub !== ticket.created_by) return "forbidden";
+  if (ticket.status === "closed") return "already_closed";
+  return "ok";
+}
+
+export type UpdateTicketResult =
+  | { ok: true; ticket: Ticket }
+  | { ok: false; reason: "not_found" | Exclude<EditDecision, "ok"> };
+
 // Updates the ticket and writes one history entry per changed field, all in
-// one transaction (D-02, D-04).
+// one transaction (D-02, D-04). Permissions follow D-03 (getEditDecision).
 export async function updateTicket(
   id: string,
-  actorId: string,
+  actor: Actor,
   data: Partial<Pick<Ticket, EditableTicketField>>,
-) {
+): Promise<UpdateTicketResult> {
   return withTransaction(async (client) => {
     // FOR UPDATE locks this row until COMMIT, so two simultaneous edits can't
     // both read the same "before" values and log conflicting history.
-    // Ownership check (created_by) unchanged for now; role-based access is D-03.
+    // No created_by filter: getEditDecision decides who may edit it.
     const existing = await client.query<Ticket>(
       `
         SELECT *
         FROM public.tickets
-        WHERE id = $1 AND created_by = $2
+        WHERE id = $1
         FOR UPDATE
       `,
-      [id, actorId],
+      [id],
     );
     const before = existing.rows[0];
-    if (!before) return undefined; // controller turns this into a 404
+    if (!before) return { ok: false, reason: "not_found" };
 
     const changedFields = EDITABLE_FIELDS.filter(
       (field) => data[field] !== undefined && data[field] !== before[field],
     );
-    if (changedFields.length === 0) return before; // nothing to save or log
+    const changes = Object.fromEntries(
+      changedFields.map((field) => [field, data[field]]),
+    ) as Partial<Pick<Ticket, EditableTicketField>>;
+
+    const decision = getEditDecision(before, actor, changes);
+    if (decision !== "ok") return { ok: false, reason: decision };
+
+    if (changedFields.length === 0) return { ok: true, ticket: before }; // nothing to save or log
 
     const updated = await client.query<Ticket>(
       `
@@ -157,41 +207,67 @@ export async function updateTicket(
         WHERE id = $5
         RETURNING *
       `,
-      [data.title, data.description, data.status, data.priority, id],
+      [
+        changes.title,
+        changes.description,
+        changes.status,
+        changes.priority,
+        id,
+      ],
     );
 
     // changed_fields shape: { [field]: { from, to } } (D-19)
     for (const field of changedFields) {
-      await createTicketHistoryEntry(client, id, actorId, {
+      await createTicketHistoryEntry(client, id, actor.sub, {
         actionType: getActionTypeForChange(field, before[field], data[field]),
         changedFields: fieldChange(field, before[field], data[field]!),
       });
     }
 
-    return updated.rows[0];
+    return { ok: true, ticket: updated.rows[0]! }; // row is locked, so the UPDATE always returns it
   });
 }
 
-export async function setStatus(id: string, status: string) {
-  const result = await supabasePool.query(
-    `
-      update public.tickets
-      set status = $1, updated_at = now()
-      where id = $2
-      returning *
-    `,
-    [status, id],
-  );
-  return result.rows[0];
-}
+export type CloseTicketResult =
+  | { ok: true; ticket: Ticket }
+  | { ok: false; reason: "not_found" | Exclude<CloseDecision, "ok"> };
 
-export function canCLoseTicket(
-  ticket: Ticket,
-  user: { sub: string; appRole: string },
-) {
-  return (
-    user.appRole === "admin" ||
-    user.appRole === "agent" ||
-    user.sub === ticket.created_by // this needn't be changed since the only "end-user" that can close a tiocket is the end-user that owns/created it
-  );
+// Closes the ticket and logs a `closed` history entry in one transaction (D-02, D-17).
+export async function closeTicket(
+  id: string,
+  actor: Actor,
+): Promise<CloseTicketResult> {
+  return withTransaction(async (client) => {
+    const existing = await client.query<Ticket>(
+      `
+        SELECT *
+        FROM public.tickets
+        WHERE id = $1
+        FOR UPDATE
+      `,
+      [id],
+    );
+    const before = existing.rows[0];
+    if (!before) return { ok: false, reason: "not_found" };
+
+    const decision = getCloseDecision(before, actor);
+    if (decision !== "ok") return { ok: false, reason: decision };
+
+    const updated = await client.query<Ticket>(
+      `
+        UPDATE public.tickets
+        SET status = 'closed', updated_at = NOW()
+        WHERE id = $1
+        RETURNING *
+      `,
+      [id],
+    );
+
+    await createTicketHistoryEntry(client, id, actor.sub, {
+      actionType: "closed",
+      changedFields: fieldChange("status", before.status, "closed"),
+    });
+
+    return { ok: true, ticket: updated.rows[0]! }; // row is locked, so the UPDATE always returns it
+  });
 }

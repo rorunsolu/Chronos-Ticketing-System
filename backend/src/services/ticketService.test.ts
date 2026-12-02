@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { canCLoseTicket, type Ticket } from "./ticketService";
-
-// D-17: agents and admins can close any ticket; a user can close tickets they created.
+import {
+  getCloseDecision,
+  getEditDecision,
+  type Ticket,
+  type TicketStatus,
+} from "./ticketService";
 
 const OWNER_ID = "owner-id";
 const OTHER_USER_ID = "other-user-id";
@@ -27,24 +30,48 @@ function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
   };
 }
 
-describe("canCLoseTicket", () => {
-  const ticket = makeTicket();
+// D-17: agents and admins can close any ticket; a user can close tickets they created.
+describe("getCloseDecision", () => {
+  it.each([
+    // [permission level, caller, ticket status, expected]
+    ["agent", OTHER_USER_ID, "open", "ok"],
+    ["admin", OTHER_USER_ID, "resolved", "ok"],
+    ["user", OWNER_ID, "open", "ok"],
+    ["user", OWNER_ID, "resolved", "ok"],
+    ["user", OTHER_USER_ID, "open", "forbidden"],
+    // Permission is checked before status, so a stranger can't learn it's closed
+    ["user", OTHER_USER_ID, "closed", "forbidden"],
+    ["user", OWNER_ID, "closed", "already_closed"],
+    ["agent", OTHER_USER_ID, "closed", "already_closed"],
+  ] as const)(
+    "%s (%s) closing a %s ticket → %s",
+    (appRole, sub, status, expected) => {
+      const ticket = makeTicket({ status: status as TicketStatus });
+      expect(getCloseDecision(ticket, { sub, appRole })).toBe(expected);
+    },
+  );
+});
 
-  it.each(["agent", "admin"])("lets an %s close someone else's ticket", (role) => {
-    expect(canCLoseTicket(ticket, { sub: OTHER_USER_ID, appRole: role })).toBe(
-      true,
-    );
-  });
-
-  it("lets a user close their own ticket", () => {
-    expect(canCLoseTicket(ticket, { sub: OWNER_ID, appRole: "user" })).toBe(
-      true,
-    );
-  });
-
-  it("stops a user closing someone else's ticket", () => {
-    expect(
-      canCLoseTicket(ticket, { sub: OTHER_USER_ID, appRole: "user" }),
-    ).toBe(false);
-  });
+// D-03: agents/admins edit anything; a user edits their own ticket, not once
+// it's closed, and can only change the status to closed.
+describe("getEditDecision", () => {
+  it.each([
+    // [permission level, caller, ticket status, changes, expected]
+    ["agent", OTHER_USER_ID, "open", { status: "in_progress" }, "ok"],
+    ["admin", OTHER_USER_ID, "closed", { status: "in_progress" }, "ok"],
+    ["agent", OTHER_USER_ID, "closed", { title: "New" }, "ok"],
+    ["user", OWNER_ID, "open", { title: "New", priority: "high" }, "ok"],
+    ["user", OWNER_ID, "resolved", { description: "More detail" }, "ok"],
+    ["user", OWNER_ID, "open", { status: "closed" }, "ok"],
+    ["user", OTHER_USER_ID, "open", { title: "New" }, "not_owner"],
+    ["user", OWNER_ID, "closed", { title: "New" }, "ticket_closed"],
+    ["user", OWNER_ID, "open", { status: "in_progress" }, "status_not_allowed"],
+    ["user", OWNER_ID, "resolved", { status: "open" }, "status_not_allowed"],
+  ] as const)(
+    "%s (%s) on a %s ticket changing %o → %s",
+    (appRole, sub, status, changes, expected) => {
+      const ticket = makeTicket({ status: status as TicketStatus });
+      expect(getEditDecision(ticket, { sub, appRole }, changes)).toBe(expected);
+    },
+  );
 });

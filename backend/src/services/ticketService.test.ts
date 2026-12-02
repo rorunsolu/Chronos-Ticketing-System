@@ -5,7 +5,7 @@ import {
   getSlaDeadlines,
   type Ticket,
   type TicketStatus,
-} from "./ticketService";
+} from "./ticketService.js";
 
 const OWNER_ID = "owner-id";
 const OTHER_USER_ID = "other-user-id";

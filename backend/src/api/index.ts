@@ -1,10 +1,10 @@
 import express from "express";
-import { supabasePool } from "../db";
-import profileRoutes from "../routes/profileRoutes";
-import ticketRoutes from "../routes/ticketRoutes";
-import protectedRoutes from "../routes/protected";
-import ticketCommentRoutes from "../routes/ticketCommentRoutes";
-import ticketHistoryRoutes from "../routes/ticketHistoryRoutes";
+import { supabasePool } from "../db.js";
+import profileRoutes from "../routes/profileRoutes.js";
+import ticketRoutes from "../routes/ticketRoutes.js";
+import protectedRoutes from "../routes/protected.js";
+import ticketCommentRoutes from "../routes/ticketCommentRoutes.js";
+import ticketHistoryRoutes from "../routes/ticketHistoryRoutes.js";
 
 const app = express();
 const PORT = 8000;

@@ -1,6 +1,6 @@
 import express from "express";
-import { getProfile, updateProfile } from "../controllers/profileController";
-import { requireAuth } from "../middleware/authMw";
+import { getProfile, updateProfile } from "../controllers/profileController.js";
+import { requireAuth } from "../middleware/authMw.js";
 
 const router = express.Router();
 

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth, AuthedRequest } from "../middleware/authMw";
+import { requireAuth, AuthedRequest } from "../middleware/authMw.js";
 
 const router = Router();
 

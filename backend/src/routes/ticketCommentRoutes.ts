@@ -2,8 +2,8 @@ import express from "express";
 import {
   createComment,
   getTicketComments,
-} from "../controllers/ticketCommentController";
-import { requireAuth } from "../middleware/authMw";
+} from "../controllers/ticketCommentController.js";
+import { requireAuth } from "../middleware/authMw.js";
 
 const router = express.Router();
 

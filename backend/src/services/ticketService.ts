@@ -1,10 +1,10 @@
-import { supabasePool, withTransaction } from "../db";
+import { supabasePool, withTransaction } from "../db.js";
 import {
   createTicketHistoryEntry,
   fieldChange,
   getActionTypeForChange,
   type EditableTicketField,
-} from "./ticketHistoryService";
+} from "./ticketHistoryService.js";
 
 const EDITABLE_FIELDS: EditableTicketField[] = [
   "title",

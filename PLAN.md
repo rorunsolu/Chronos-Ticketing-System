@@ -78,7 +78,9 @@ Not tied to a phase. Fix these before relying on the deployed (Vercel) app. Deta
 - [ ] Use Supabase's connection pooler for `pg` in serverless (port 6543). **You:** set the backend's `SUPABASE_POSTGRESS_CONNECTION_STRING` in Vercel to the Transaction pooler string (explained in `db.ts`)
 - [x] Patch dependency vulnerabilities with `npm audit fix --legacy-peer-deps`: backend 5 → 0, frontend 71 → 2 (dev-only `glob`/`minimatch` via Storybook; need a Storybook upgrade)
 - [x] Point the git remote at the renamed GitHub repo (`Chronos-Ticketing-System`)
-- [ ] After the next deploy: check the backend's Vercel logs for ESM import errors (extensionless imports like `"../db"`); see `CONTEXT.md` → Unverified assumptions
+- [x] Fix ESM imports for Vercel: production crashed with `ERR_MODULE_NOT_FOUND` on extensionless imports. Added `.js` to relative imports and set `"module": "NodeNext"` so `tsc` enforces it
+- [ ] **You:** add `SUPABASE_POSTGRESS_CONNECTION_STRING` to the backend's Vercel env vars (the project only has the integration's `POSTGRES_*` vars)
+- [ ] **You:** add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the frontend's Vercel env vars; remove the server secrets the Supabase integration added there
 
 ## Later / maybe
 - [ ] Guest login

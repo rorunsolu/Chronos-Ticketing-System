@@ -1,7 +1,7 @@
 import { Response } from "express";
-import { AuthedRequest } from "../middleware/authMw";
-import { type TicketComment } from "../services/ticketCommentService";
-import * as ticketCommentService from "../services/ticketCommentService";
+import { AuthedRequest } from "../middleware/authMw.js";
+import { type TicketComment } from "../services/ticketCommentService.js";
+import * as ticketCommentService from "../services/ticketCommentService.js";
 
 export async function createComment(req: AuthedRequest, res: Response) {
   try {

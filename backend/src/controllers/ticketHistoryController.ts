@@ -1,6 +1,6 @@
 import { Response } from "express";
-import { AuthedRequest } from "../middleware/authMw";
-import { getTicketHistoryByTicketId } from "../services/ticketHistoryService";
+import { AuthedRequest } from "../middleware/authMw.js";
+import { getTicketHistoryByTicketId } from "../services/ticketHistoryService.js";
 
 // History is only written by the backend services (D-02), so there's no create endpoint.
 

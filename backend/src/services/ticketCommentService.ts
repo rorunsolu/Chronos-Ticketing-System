@@ -1,5 +1,5 @@
-import { supabasePool, withTransaction } from "../db";
-import { createTicketHistoryEntry } from "./ticketHistoryService";
+import { supabasePool, withTransaction } from "../db.js";
+import { createTicketHistoryEntry } from "./ticketHistoryService.js";
 
 export type TicketComment = {
   id: string;

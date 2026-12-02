@@ -1,6 +1,6 @@
-import { supabasePool } from "../db";
+import { supabasePool } from "../db.js";
 import { Response } from "express";
-import { AuthedRequest } from "../middleware/authMw";
+import { AuthedRequest } from "../middleware/authMw.js";
 
 export async function getProfile(req: AuthedRequest, res: Response) {
   try {

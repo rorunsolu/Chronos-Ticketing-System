@@ -15,7 +15,7 @@ Developed on **Windows**. Prefer cross-platform commands; use PowerShell syntax 
 ## Repo layout
 Two separate npm projects, each with its own `package.json`, plus a root `package.json` that only holds the Supabase CLI.
 - `frontend/` — React SPA. Path alias `@/` → `frontend/src/`
-- `backend/` — Express API (`src/routes` → `src/controllers` → `src/services`)
+- `backend/` — Express API (`src/routes` → `src/controllers` → `src/services`). It's native ESM on Vercel, so relative imports need a `.js` extension (`"../db.js"`); `tsc` (`"module": "NodeNext"`) enforces this.
 - `backend/supabase/migrations/` — **the source of truth for the DB schema**. `backend/src/schema.sql` is outdated; don't trust it.
 
 ## Stack

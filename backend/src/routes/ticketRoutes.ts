@@ -5,8 +5,8 @@ import {
   getTicketById,
   updateTicket,
   closeTicket,
-} from "../controllers/ticketController";
-import { requireAuth } from "../middleware/authMw";
+} from "../controllers/ticketController.js";
+import { requireAuth } from "../middleware/authMw.js";
 
 const router = express.Router();
 

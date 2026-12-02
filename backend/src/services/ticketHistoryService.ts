@@ -1,6 +1,6 @@
 import type { PoolClient } from "pg";
-import { supabasePool } from "../db";
-import type { Ticket, TicketPriority, TicketStatus } from "./ticketService";
+import { supabasePool } from "../db.js";
+import type { Ticket, TicketPriority, TicketStatus } from "./ticketService.js";
 
 // D-19: shape of ticket_history.changed_fields
 export type FieldChange<T> = { from: T; to: T };

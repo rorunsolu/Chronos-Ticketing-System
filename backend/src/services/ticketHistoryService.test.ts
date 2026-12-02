@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getActionTypeForChange } from "./ticketHistoryService";
+import { getActionTypeForChange } from "./ticketHistoryService.js";
 
 // D-04: one history entry per changed field, with the most specific action type.
 

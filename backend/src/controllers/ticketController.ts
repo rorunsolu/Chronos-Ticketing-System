@@ -1,6 +1,6 @@
 import { Response } from "express";
-import { AuthedRequest } from "../middleware/authMw";
-import * as ticketService from "../services/ticketService";
+import { AuthedRequest } from "../middleware/authMw.js";
+import * as ticketService from "../services/ticketService.js";
 
 export async function getTickets(req: AuthedRequest, res: Response) {
   try {

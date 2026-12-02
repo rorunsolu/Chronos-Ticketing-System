@@ -26,17 +26,17 @@ _Last updated: 2026-12-01_
 - [x] Collect a name at sign up. Without it, `users.name` stays NULL and history shows "Unknown" (the `handle_new_user` trigger reads `raw_user_meta_data->>'name'`)
 - [x] Create ticket (title, description, priority) with SLA due dates
 - [x] View your tickets list
-- [~] Ticket detail page: edit title, description, priority, status (shadcn redesign in progress, uncommitted)
-  - [ ] Fix type errors: `<Select onValueChange>` passes `string | null` to `setPriority` / `setStatus` (`npx tsc -b` fails)
-  - [ ] Wire up the "Go back" button (currently a placeholder)
+- [x] Ticket detail page: edit title, description, priority, status
+  - [x] Fix type errors: `<Select onValueChange>` passes `string | null` to `setPriority` / `setStatus`
+  - [x] Wire up the "Go back" button
 - [x] Comments on a ticket
-- [~] Ticket history / audit trail
+- [x] Ticket history / audit trail
   - [x] Move history writes to the backend, in one transaction with the change (**D-02**)
   - [x] One entry per changed field with specific action types (**D-04**)
   - [x] Decide the `changed_fields` shape (**D-19**)
   - [x] Make `changed_fields` NOT NULL via migration (**D-05**)
   - [x] Log a `created` entry when a ticket is created
-  - [ ] Show the `changed_fields` details in the history UI (e.g. "Status: open → pending")
+  - [x] Show the `changed_fields` details in the history UI (e.g. "Status: open → pending")
 - [x] Account page: view/edit name. Remove `permLevel` from `PATCH /api/profile` (**D-06**)
 - [x] Recalculate SLA deadlines from `NOW()` when priority changes; skip `response_due_at` if already responded (**D-15**)
 - [x] Close ticket: `POST /api/tickets/:id/close` + "Close ticket" button (**D-01**, **D-17**)

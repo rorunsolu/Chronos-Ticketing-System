@@ -12,13 +12,16 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  type Ticket,
+  // Renamed: the page component below is also called Ticket, and the clash
+  // made App.tsx's default import resolve to the type (TS1485)
+  type Ticket as TicketType,
   type TicketComment,
   type TicketHistoryEntry,
 } from "@/common/types";
 import { formatDateTime } from "@/common/utilities";
+import { describeAction, describeChanges } from "@/common/historyFormat";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 
 // export type updationPayload = {
@@ -32,7 +35,15 @@ const Ticket = () => {
   const queryClient = useQueryClient();
 
   const { session } = UserAuth();
-  const { id } = useParams<Pick<Ticket, "id">>();
+  const { id } = useParams<Pick<TicketType, "id">>();
+  const navigate = useNavigate();
+
+  // Back to the previous page if it was inside the app; react-router stores the
+  // history position in `idx`. Opened directly (idx 0) → go to the tickets list.
+  const goBack = () => {
+    if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+    else navigate("/tickets");
+  };
 
   const [message, setMessage] = useState("");
   const [history, setHistory] = useState<TicketHistoryEntry[]>([]);
@@ -282,7 +293,8 @@ const Ticket = () => {
               <FieldLabel>Priority</FieldLabel>
               <Select
                 value={priority}
-                onValueChange={(v) => setPriority(v)}
+                // Base UI passes null when the selection is cleared; ignore that
+                onValueChange={(v) => v && setPriority(v)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select priority" />
@@ -300,7 +312,7 @@ const Ticket = () => {
               <FieldLabel>Status</FieldLabel>
               <Select
                 value={status}
-                onValueChange={(v) => setStatus(v)}
+                onValueChange={(v) => v && setStatus(v)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select status" />
@@ -317,10 +329,9 @@ const Ticket = () => {
 
             <div className="flex justify-end mt-2">
               <Button
+                type="button"
                 variant="outline"
-                onClick={() => {
-                  /* go back handler - keep as placeholder */
-                }}
+                onClick={goBack}
               >
                 Go back
               </Button>
@@ -414,10 +425,18 @@ const Ticket = () => {
                 >
                   <p className="font-medium">
                     {entry.actor_name}{" "}
-                    <span className="text-sm text-muted-foreground">
-                      • {entry.action_type}
+                    <span className="text-sm font-normal text-muted-foreground">
+                      {describeAction(entry.action_type)}
                     </span>
                   </p>
+                  {describeChanges(entry.changed_fields).map((line) => (
+                    <p
+                      key={line}
+                      className="text-sm break-words"
+                    >
+                      {line}
+                    </p>
+                  ))}
                   <p className="text-sm text-muted-foreground">
                     {formatDateTime(entry.created_at)}
                   </p>

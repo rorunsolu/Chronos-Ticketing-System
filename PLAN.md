@@ -33,7 +33,7 @@ _Last updated: 2026-12-01_
 - [~] Ticket history / audit trail
   - [x] Move history writes to the backend, in one transaction with the change (**D-02**)
   - [x] One entry per changed field with specific action types (**D-04**)
-  - [ ] Decide the `changed_fields` shape (**D-19**)
+  - [x] Decide the `changed_fields` shape (**D-19**)
   - [ ] Make `changed_fields` NOT NULL via migration (**D-05**)
   - [ ] Log a `created` entry when a ticket is created
   - [ ] Show the `changed_fields` details in the history UI (e.g. "Status: open → pending")

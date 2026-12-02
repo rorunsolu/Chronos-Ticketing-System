@@ -102,8 +102,24 @@ export type TicketHistoryEntry = {
   actor_perm_level: string;
   action_type: ticketHistoryAction;
   created_at: string;
-  changed_fields: Record<string, unknown> | null;
+  // Rows written before D-02 have an older flat shape, hence the Record fallback
+  changed_fields: ChangedFields | Record<string, unknown> | null;
 };
+
+// D-19: shape of ticket_history.changed_fields (keep in sync with ticketHistoryService.ts)
+export type FieldChange<T> = { from: T; to: T };
+export type UserRef = { id: string; name: string };
+
+export type ChangedFields =
+  // Field edits: one field per entry (D-04)
+  | { title: FieldChange<string> }
+  | { description: FieldChange<string> }
+  | { status: FieldChange<TicketStatus> } // status_changed, closed, reopened
+  | { priority: FieldChange<TicketPriority> }
+  | { assigned_to: FieldChange<UserRef | null> } // assigned, unassigned
+  // Events that aren't a field edit
+  | { comment_id: string; message: string } // commented
+  | Record<string, never>; // created: {}
 
 export type ticketHistoryAction =
   | "created"

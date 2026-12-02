@@ -12,28 +12,7 @@ Status key:
 
 ## Open
 
-### D-19 · Shape of `ticket_history.changed_fields`
-
-**Status:** Open (a provisional shape is already in use)
-Since D-02/D-04 were implemented, the backend writes these shapes:
-
-- **Field edits** (`updated`, `status_changed`, `priority_changed`, `closed`, `reopened`):
-  `{ "<field>": { "from": <old>, "to": <new> } }`, e.g. `{ "status": { "from": "open", "to": "pending" } }`.
-- **Comments** (`commented`): `{ "message": "<comment text>" }`. This is the same as before, but it doesn't follow the from/to pattern.
-
-Questions:
-
-- Keep from/to for field edits?
-- What should comments store: the message, the comment's ID (`{ "comment_id": "..." }`), or both? Storing only the ID avoids duplicating the text, but then the history can't show the comment if it's deleted.
-- What do `created` / `assigned` / `unassigned` store? D-05 says `{}` when there's nothing to store.
-
-Nothing in the frontend reads `changed_fields` yet, so changing the shape now is cheap. Old rows written by the frontend (before D-02) have a different, flat shape such as `{ "title": "...", "priority": "..." }`.
-
-Code: `updateTicket` in `ticketService.ts` and `createComment` in `ticketCommentService.ts`. Both are marked `TODO ... D-19`.
-
-**Decision:**
-
-**Why:**
+_None right now._
 
 ---
 
@@ -233,3 +212,30 @@ Agents and admins can close any ticket. A `user` can close tickets they created.
 **Status:** Decided
 
 **Why:** From `thoughts.md`: these were unnecessary complexity from the boilerplate.
+
+### D-19 · Shape of `ticket_history.changed_fields`
+
+**Status:** Decided (2026-12-02)
+
+**Decision:** If an action changes a ticket field, store `{ "<field>": { "from": <old>, "to": <new> } }`. Other events store their own small set of details.
+
+| `action_type` | `changed_fields` |
+|---|---|
+| `updated` | `{ "title" \| "description": { "from", "to" } }` |
+| `status_changed`, `closed`, `reopened` | `{ "status": { "from", "to" } }` |
+| `priority_changed` | `{ "priority": { "from", "to" } }` |
+| `assigned`, `unassigned` | `{ "assigned_to": { "from", "to" } }`, where each side is `{ "id", "name" }` or `null` |
+| `commented` | `{ "comment_id": "...", "message": "..." }` |
+| `created` | `{}` (D-05) |
+
+Old rows written by the frontend before D-02 use a flat shape. They are left as they are; the UI shows a generic line for anything that isn't `{ from, to }`.
+
+Types: `ChangedFields` in `ticketHistoryService.ts` and `frontend/src/common/types.ts`.
+
+**Why:**
+
+- **from/to for field edits:** one generic renderer ("Field: from → to") covers every field change. It's also what the backend already wrote.
+- **`{ id, name }` for assignees:** same reason as D-16. History shows who was assigned at the time, and the UI doesn't need a users lookup.
+- **ID plus text for comments:** the ID links to the comment, and the text keeps the history readable if comments become editable or deletable.
+- **`{}` for `created`:** the starting values can be worked out from later edits' `from`.
+- **Old rows left alone:** they're dev data, and rewriting them isn't worth a migration.

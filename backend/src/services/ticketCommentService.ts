@@ -27,10 +27,10 @@ export async function createComment(
     );
     const comment = result.rows[0] as TicketComment;
 
-    // TODO: changed_fields shape is provisional, see DECISIONS.md D-19
+    // D-19: store the ID (to link to the comment) and the text (survives edits/deletes)
     await createTicketHistoryEntry(client, ticketId, createdById, {
       actionType: "commented",
-      changedFields: { message: comment.message },
+      changedFields: { comment_id: comment.id, message: comment.message },
     });
 
     return comment;

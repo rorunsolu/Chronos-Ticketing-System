@@ -1,5 +1,21 @@
 import type { PoolClient } from "pg";
 import { supabasePool } from "../db";
+import type { Ticket, TicketPriority, TicketStatus } from "./ticketService";
+
+// D-19: shape of ticket_history.changed_fields
+export type FieldChange<T> = { from: T; to: T };
+export type UserRef = { id: string; name: string };
+
+export type ChangedFields =
+  // Field edits: one field per entry (D-04)
+  | { title: FieldChange<string> }
+  | { description: FieldChange<string> }
+  | { status: FieldChange<TicketStatus> } // status_changed, closed, reopened
+  | { priority: FieldChange<TicketPriority> }
+  | { assigned_to: FieldChange<UserRef | null> } // assigned, unassigned
+  // Events that aren't a field edit
+  | { comment_id: string; message: string } // commented
+  | Record<string, never>; // created: {}
 
 export type TicketHistoryEntry = {
   id: string;
@@ -9,14 +25,15 @@ export type TicketHistoryEntry = {
   actor_perm_level: string;
   action_type: ticketHistoryAction;
   created_at: string;
-  changed_fields: Record<string, unknown> | null;
+  // Rows written before D-02 have an older flat shape, hence the Record fallback
+  changed_fields: ChangedFields | Record<string, unknown> | null;
 };
 
 export type TicketHistoryInsert = Omit<
   TicketHistoryEntry,
   "id" | "created_at"
 > & {
-  changed_fields?: Record<string, unknown> | null;
+  changed_fields?: ChangedFields | null;
   // The omitted fields are handled/filled by the DB
   // FIXME:A change of fields isnt required to create a history???? Nah that aint right I need to
   // FIXME: make a new migration to make it NOT NULL
@@ -50,6 +67,16 @@ export function getActionTypeForChange(
   return "updated"; // title, description
 }
 
+// Builds `{ [field]: { from, to } }`. TS widens a computed key to `string`,
+// so the cast lives here once instead of at every call site.
+export function fieldChange<F extends EditableTicketField>(
+  field: F,
+  from: Ticket[F],
+  to: Ticket[F],
+): ChangedFields {
+  return { [field]: { from, to } } as ChangedFields;
+}
+
 export async function getTicketHistoryByTicketId(ticketId: string) {
   const result = await supabasePool.query(
     `
@@ -73,7 +100,7 @@ export async function createTicketHistoryEntry(
   actorId: string,
   data: {
     actionType: ticketHistoryAction;
-    changedFields?: Record<string, unknown> | null;
+    changedFields?: ChangedFields | null;
   },
 ) {
   // INSERT ... SELECT builds the new row from the actor's users row, so the

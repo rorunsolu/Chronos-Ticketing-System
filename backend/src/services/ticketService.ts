@@ -1,6 +1,7 @@
 import { supabasePool, withTransaction } from "../db";
 import {
   createTicketHistoryEntry,
+  fieldChange,
   getActionTypeForChange,
   type EditableTicketField,
 } from "./ticketHistoryService";
@@ -144,11 +145,11 @@ export async function updateTicket(
       [data.title, data.description, data.status, data.priority, id],
     );
 
-    // TODO: changed_fields shape is provisional, see DECISIONS.md D-19
+    // changed_fields shape: { [field]: { from, to } } (D-19)
     for (const field of changedFields) {
       await createTicketHistoryEntry(client, id, actorId, {
         actionType: getActionTypeForChange(field, before[field], data[field]),
-        changedFields: { [field]: { from: before[field], to: data[field] } },
+        changedFields: fieldChange(field, before[field], data[field]!),
       });
     }
 

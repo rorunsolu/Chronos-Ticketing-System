@@ -23,7 +23,7 @@ _Last updated: 2026-12-01_
 
 ## Phase 1 — Core ticket loop (current)
 - [x] Sign up / sign in / sign out (email + password)
-- [ ] Collect a name at sign up. Without it, `users.name` stays NULL and history shows "Unknown" (the `handle_new_user` trigger reads `raw_user_meta_data->>'name'`)
+- [x] Collect a name at sign up. Without it, `users.name` stays NULL and history shows "Unknown" (the `handle_new_user` trigger reads `raw_user_meta_data->>'name'`)
 - [x] Create ticket (title, description, priority) with SLA due dates
 - [x] View your tickets list
 - [~] Ticket detail page: edit title, description, priority, status (shadcn redesign in progress, uncommitted)
@@ -40,8 +40,8 @@ _Last updated: 2026-12-01_
 - [x] Account page: view/edit name. Remove `permLevel` from `PATCH /api/profile` (**D-06**)
 - [x] Recalculate SLA deadlines from `NOW()` when priority changes; skip `response_due_at` if already responded (**D-15**)
 - [x] Close ticket: `POST /api/tickets/:id/close` + "Close ticket" button (**D-01**, **D-17**)
-- [ ] Show comment author name (comments currently show only message + timestamp)
-- [ ] Human-readable dates in comments/history
+- [x] Show comment author name (comments currently show only message + timestamp)
+- [x] Human-readable dates in comments/history (`formatDateTime` in `common/utilities.ts`)
 
 ## Phase 2 — Roles & agent workflow
 - [~] Role-based ticket visibility and edit rules (**D-03**). Edit rules done (`PATCH`); visibility (list/detail, comments, history) still owner-only

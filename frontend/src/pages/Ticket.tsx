@@ -16,6 +16,7 @@ import {
   type TicketComment,
   type TicketHistoryEntry,
 } from "@/common/types";
+import { formatDateTime } from "@/common/utilities";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
@@ -365,9 +366,12 @@ const Ticket = () => {
                   key={comment.id}
                   className="rounded-md border border-input bg-input/30 p-3"
                 >
+                  <p className="font-medium">
+                    {comment.author_name ?? "Unknown"}
+                  </p>
                   <p className="mb-1">{comment.message}</p>
                   <p className="text-sm text-muted-foreground">
-                    {comment.created_at}
+                    {formatDateTime(comment.created_at)}
                   </p>
                 </article>
               ))
@@ -415,7 +419,7 @@ const Ticket = () => {
                     </span>
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {entry.created_at}
+                    {formatDateTime(entry.created_at)}
                   </p>
                 </article>
               ))

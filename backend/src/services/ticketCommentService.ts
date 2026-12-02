@@ -9,6 +9,11 @@ export type TicketComment = {
   created_by: string;
 };
 
+// What the comments list returns: the comment plus its author's current name
+export type TicketCommentWithAuthor = TicketComment & {
+  author_name: string | null;
+};
+
 export async function createComment(
   createdById: string,
   data: { message: string; ticketId: string },
@@ -38,15 +43,18 @@ export async function createComment(
 }
 
 export async function getCommentsByTicketId(ticketId: string) {
-  // Getting all comments for this specific ticket regardless of who made the comments
+  // Getting all comments for this specific ticket regardless of who made the comments.
+  // LEFT JOIN adds the author's name from users; LEFT (not INNER) keeps the comment
+  // even if no users row matches, in which case author_name is NULL.
   const result = await supabasePool.query(
     `
-      SELECT *
-      FROM public.ticket_comments
-      WHERE ticket_id = $1
-      ORDER BY created_at DESC
+      SELECT c.*, u.name AS author_name
+      FROM public.ticket_comments c
+      LEFT JOIN public.users u ON u.id = c.created_by
+      WHERE c.ticket_id = $1
+      ORDER BY c.created_at DESC
     `,
     [ticketId],
   );
-  return result.rows as TicketComment[];
+  return result.rows as TicketCommentWithAuthor[];
 }

@@ -37,6 +37,7 @@ export interface AuthContextValue {
   signUpUser: (
     email: string,
     password: string,
+    name: string,
   ) => Promise<
     | {
         sucesses: boolean;
@@ -91,6 +92,7 @@ export type TicketComment = {
   created_at: string;
   created_by: string;
   ticket_id: string; //FIXME do i even need this
+  author_name: string | null; // joined from users by GET /comments
 };
 
 export type TicketHistoryEntry = {

@@ -72,12 +72,13 @@ From the original ticket page wishlist:
 
 ## Fixes & deploy readiness
 Not tied to a phase. Fix these before relying on the deployed (Vercel) app. Details are in `CONTEXT.md` → Known issues / Unverified assumptions.
-- [ ] Fix the import case mismatch: the file is `context/authContext.tsx` but imports use `@/context/AuthContext` (likely breaks Linux/Vercel builds)
-- [ ] Route `/api` in production: the frontend calls relative `/api`, which only works in dev via the Vite proxy
-- [ ] Backend on Vercel: export the Express `app` instead of only calling `app.listen`
-- [ ] Use Supabase's connection pooler for `pg` in serverless (port 6543)
-- [ ] Patch backend dependency vulnerabilities: `npm audit fix` (Express's `body-parser`, `proxy-addr`, `qs`; Vitest's `@vitest/mocker`)
-- [ ] Point the git remote at the renamed GitHub repo (`Chronos-Ticketing-System`)
+- [x] Fix the import case mismatch: renamed `context/authContext.tsx` to `AuthContext.tsx` to match the imports
+- [x] Route `/api` in production: `frontend/vercel.json` rewrites `/api/*` to `https://ticket-manager-be.vercel.app`
+- [x] Backend on Vercel: export the Express `app`; `app.listen` only runs locally
+- [ ] Use Supabase's connection pooler for `pg` in serverless (port 6543). **You:** set the backend's `SUPABASE_POSTGRESS_CONNECTION_STRING` in Vercel to the Transaction pooler string (explained in `db.ts`)
+- [x] Patch dependency vulnerabilities with `npm audit fix --legacy-peer-deps`: backend 5 → 0, frontend 71 → 2 (dev-only `glob`/`minimatch` via Storybook; need a Storybook upgrade)
+- [x] Point the git remote at the renamed GitHub repo (`Chronos-Ticketing-System`)
+- [ ] After the next deploy: check the backend's Vercel logs for ESM import errors (extensionless imports like `"../db"`); see `CONTEXT.md` → Unverified assumptions
 
 ## Later / maybe
 - [ ] Guest login

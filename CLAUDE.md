@@ -53,7 +53,7 @@ Rules:
 - Types are currently duplicated in `frontend/src/common/types.ts` and the backend services. Keep both in sync when changing one.
 
 ## Authentication
-- Supabase Auth handles sign-in (`frontend/src/context/authContext.tsx`, used via `UserAuth()`). The frontend sends `session.access_token` as a Bearer token.
+- Supabase Auth handles sign-in (`frontend/src/context/AuthContext.tsx`, used via `UserAuth()`). The frontend sends `session.access_token` as a Bearer token.
 - The backend's `requireAuth` (`backend/src/middleware/authMw.ts`) verifies the JWT against Supabase's JWKS and sets `req.user.sub` (user ID) and `req.user.appRole` (`perm_level` from `public.users`).
 - Use **the authenticated user's ID from the token**. Never trust a user ID, role or permission level sent in the request body or params for ownership/permission checks.
 - `public.users` rows are created automatically by the `on_auth_user_created` trigger (`handle_new_user`). Don't insert users manually.

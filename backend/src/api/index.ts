@@ -31,6 +31,11 @@ app.use("/api/tickets", ticketRoutes);
 app.use("/api/tickets", ticketCommentRoutes);
 app.use("/api/tickets", ticketHistoryRoutes);
 
-app.listen(PORT, () => {
-  console.log("Server is running on http://localhost:" + PORT);
-});
+// Vercel sets VERCEL=1 and calls the exported app itself; locally we listen on 8000
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log("Server is running on http://localhost:" + PORT);
+  });
+}
+
+export default app;

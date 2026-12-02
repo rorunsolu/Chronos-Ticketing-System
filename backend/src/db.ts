@@ -11,6 +11,12 @@ export const query = (text: string, params: any[]) => {
   return pool.query(text, params);
 };
 
+// On Vercel, point SUPABASE_POSTGRESS_CONNECTION_STRING at Supabase's transaction
+// pooler (port 6543): serverless functions open many short-lived connections and
+// the pooler shares them. Transaction mode doesn't support named prepared
+// statements or session settings; we use neither (pg only prepares when a query
+// is given a `name`), and withTransaction keeps BEGIN..COMMIT on one connection.
+// Locally (.env.local), the direct connection (port 5432) is fine.
 export const supabasePool = new Pool({
   connectionString: process.env.SUPABASE_POSTGRESS_CONNECTION_STRING,
   ssl: {

@@ -51,8 +51,13 @@ const AccountPage = ({ session }: { session: Session }) => {
         //! NEED TO DEAL WITH THE ABOVE
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(data),
+      // Only the name is editable; permission level is admin-only (D-06)
+      body: JSON.stringify({ name: data.name }),
     });
+
+    if (!response.ok) {
+      throw new Error("Failed to update profile");
+    }
 
     return response.json();
   };

@@ -77,8 +77,8 @@ A single save that changes, say, status and priority writes two entries, both in
 
 ### D-05 · Make `ticket_history.changed_fields` NOT NULL
 
-**Status:** Decided (not yet implemented)
-There's a FIXME in `ticketHistoryService.ts` about this. It depends on D-04.
+**Status:** Decided (implemented 2026-12-02, migration `20261202002639_make_history_changed_fields_not_null`)
+Existing NULL rows were backfilled with `{}`, and the column now defaults to `{}`.
 
 **Decision:** Make the column NOT NULL, and use an empty JSON object `{}` for actions with no field changes (e.g. `created`, `closed`).
 
@@ -86,8 +86,8 @@ There's a FIXME in `ticketHistoryService.ts` about this. It depends on D-04.
 
 ### D-06 · Who can change `perm_level`
 
-**Status:** Decided (not yet implemented)
-The Account UI says "only changed by system admin", but `PATCH /api/profile` currently accepts it from anyone.
+**Status:** Decided (partly implemented 2026-12-02: `PATCH /api/profile` no longer accepts `permLevel`. The admin-only endpoint is still to do, in Phase 2.)
+The Account UI says "only changed by system admin", but `PATCH /api/profile` used to accept it from anyone.
 
 **Decision:** Remove `permLevel` from the profile endpoint and add an admin-only endpoint for changing permission levels.
 

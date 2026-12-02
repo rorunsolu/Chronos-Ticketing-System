@@ -27,22 +27,24 @@ export async function updateProfile(req: AuthedRequest, res: Response) {
   try {
     const userId = req.user?.sub;
 
-    const { name, permLevel } = req.body;
+    // Only the name is editable here. perm_level is deliberately not read from the
+    // body, so users can't change their own permission level (D-06).
+    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+
+    if (!name) {
+      return res.status(400).json({ message: "Name is required" });
+    }
 
     const result = await supabasePool.query(
       `
-      UPDATE users
-      
-      SET 
+      UPDATE public.users
+      SET
         name = $1,
-        perm_level = $2,
         updated_at = NOW()
-
-      WHERE id = $3
-
+      WHERE id = $2
       RETURNING *
       `,
-      [name, permLevel, userId],
+      [name, userId],
     );
 
     res.json(result.rows[0]);

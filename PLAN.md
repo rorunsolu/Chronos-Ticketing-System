@@ -34,10 +34,10 @@ _Last updated: 2026-12-01_
   - [x] Move history writes to the backend, in one transaction with the change (**D-02**)
   - [x] One entry per changed field with specific action types (**D-04**)
   - [x] Decide the `changed_fields` shape (**D-19**)
-  - [ ] Make `changed_fields` NOT NULL via migration (**D-05**)
-  - [ ] Log a `created` entry when a ticket is created
+  - [x] Make `changed_fields` NOT NULL via migration (**D-05**)
+  - [x] Log a `created` entry when a ticket is created
   - [ ] Show the `changed_fields` details in the history UI (e.g. "Status: open → pending")
-- [~] Account page: view/edit name. Remove `permLevel` from `PATCH /api/profile` (**D-06**)
+- [x] Account page: view/edit name. Remove `permLevel` from `PATCH /api/profile` (**D-06**)
 - [ ] Recalculate SLA deadlines from `NOW()` when priority changes; skip `response_due_at` if already responded (**D-15**)
 - [ ] Close ticket (controller exists, not routed) (**D-01**, **D-17**)
 - [ ] Show comment author name (comments currently show only message + timestamp)

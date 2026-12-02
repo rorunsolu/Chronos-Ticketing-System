@@ -5,11 +5,13 @@ What's in scope, in rough order. Claude should only build work in the **current 
 Status key: `[x]` done · `[~]` partly done · `[ ]` not started
 Phase order is a suggestion — reorder freely.
 
-**Current phase: 1**
+**Current phase: 1.** Dashboard UI work (Phase 3) is also in progress on the `dashboard-ui` branch.
+
+_Last updated: 2026-12-01_
 
 ---
 
-## Phase 0 — Setup ✅
+## Phase 0 — Setup & foundations
 - [x] Vite + React + TS frontend, Express + TS backend
 - [x] Remove boilerplate extras (TanStack Router, translation lib, Docker)
 - [x] Storybook installed
@@ -21,9 +23,12 @@ Phase order is a suggestion — reorder freely.
 
 ## Phase 1 — Core ticket loop (current)
 - [x] Sign up / sign in / sign out (email + password)
+- [ ] Collect a name at sign up. Without it, `users.name` stays NULL and history shows "Unknown" (the `handle_new_user` trigger reads `raw_user_meta_data->>'name'`)
 - [x] Create ticket (title, description, priority) with SLA due dates
 - [x] View your tickets list
-- [~] Ticket detail page: edit title, description, priority, status
+- [~] Ticket detail page: edit title, description, priority, status (shadcn redesign in progress, uncommitted)
+  - [ ] Fix type errors: `<Select onValueChange>` passes `string | null` to `setPriority` / `setStatus` (`npx tsc -b` fails)
+  - [ ] Wire up the "Go back" button (currently a placeholder)
 - [x] Comments on a ticket
 - [~] Ticket history / audit trail
   - [x] Move history writes to the backend, in one transaction with the change (**D-02**)
@@ -61,6 +66,15 @@ From the original ticket page wishlist:
 - [ ] Incident ID (human-readable, separate from UUID)
 - [ ] Update timeline (visual history)
 - [ ] Attachments section
+
+## Fixes & deploy readiness
+Not tied to a phase. Fix these before relying on the deployed (Vercel) app. Details are in `CONTEXT.md` → Known issues / Unverified assumptions.
+- [ ] Fix the import case mismatch: the file is `context/authContext.tsx` but imports use `@/context/AuthContext` (likely breaks Linux/Vercel builds)
+- [ ] Route `/api` in production: the frontend calls relative `/api`, which only works in dev via the Vite proxy
+- [ ] Backend on Vercel: export the Express `app` instead of only calling `app.listen`
+- [ ] Use Supabase's connection pooler for `pg` in serverless (port 6543)
+- [ ] Patch backend dependency vulnerabilities: `npm audit fix` (Express's `body-parser`, `proxy-addr`, `qs`; Vitest's `@vitest/mocker`)
+- [ ] Point the git remote at the renamed GitHub repo (`Chronos-Ticketing-System`)
 
 ## Later / maybe
 - [ ] Guest login

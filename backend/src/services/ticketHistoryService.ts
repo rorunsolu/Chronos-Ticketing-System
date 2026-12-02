@@ -26,17 +26,15 @@ export type TicketHistoryEntry = {
   action_type: ticketHistoryAction;
   created_at: string;
   // Rows written before D-02 have an older flat shape, hence the Record fallback
-  changed_fields: ChangedFields | Record<string, unknown> | null;
+  changed_fields: ChangedFields | Record<string, unknown>; // NOT NULL (D-05)
 };
 
 export type TicketHistoryInsert = Omit<
   TicketHistoryEntry,
   "id" | "created_at"
 > & {
-  changed_fields?: ChangedFields | null;
-  // The omitted fields are handled/filled by the DB
-  // FIXME:A change of fields isnt required to create a history???? Nah that aint right I need to
-  // FIXME: make a new migration to make it NOT NULL
+  // The omitted fields are filled by the DB; changed_fields defaults to {} (D-05)
+  changed_fields?: ChangedFields;
 };
 
 export type ticketHistoryAction =
@@ -100,7 +98,7 @@ export async function createTicketHistoryEntry(
   actorId: string,
   data: {
     actionType: ticketHistoryAction;
-    changedFields?: ChangedFields | null;
+    changedFields: ChangedFields; // use {} when there's nothing to store (D-05)
   },
 ) {
   // INSERT ... SELECT builds the new row from the actor's users row, so the
@@ -128,7 +126,7 @@ export async function createTicketHistoryEntry(
     WHERE u.id = $4
     RETURNING *
     `,
-    [ticketId, data.actionType, data.changedFields ?? null, actorId],
+    [ticketId, data.actionType, data.changedFields, actorId],
   );
   return result.rows[0] as TicketHistoryEntry;
 }

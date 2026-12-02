@@ -62,8 +62,11 @@ export async function createTicket(
   data: { title: string; description: string; priority?: TicketPriority },
 ) {
   const priority = data.priority || "medium";
-  const result = await supabasePool.query(
-    `
+
+  // Ticket + its "created" history entry are saved together (D-02)
+  return withTransaction(async (client) => {
+    const result = await client.query(
+      `
       INSERT INTO public.tickets (
         created_by,
         title,
@@ -85,9 +88,21 @@ export async function createTicket(
       WHERE sla.priority = $4::ticket_priority 
       RETURNING *
     `,
-    [createdById, data.title, data.description, priority],
-  );
-  return result.rows[0];
+      [createdById, data.title, data.description, priority],
+    );
+    const ticket = result.rows[0] as Ticket | undefined;
+
+    // INSERT ... SELECT inserts nothing if no SLA policy matches the priority
+    if (!ticket) return undefined;
+
+    // D-19: `created` stores {} (starting values are on the ticket / later edits' `from`)
+    await createTicketHistoryEntry(client, ticket.id, createdById, {
+      actionType: "created",
+      changedFields: {},
+    });
+
+    return ticket;
+  });
 }
 
 export async function getTicketById(id: string, createdById: string) {

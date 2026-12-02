@@ -103,7 +103,7 @@ export type TicketHistoryEntry = {
   action_type: ticketHistoryAction;
   created_at: string;
   // Rows written before D-02 have an older flat shape, hence the Record fallback
-  changed_fields: ChangedFields | Record<string, unknown> | null;
+  changed_fields: ChangedFields | Record<string, unknown>; // NOT NULL (D-05)
 };
 
 // D-19: shape of ticket_history.changed_fields (keep in sync with ticketHistoryService.ts)

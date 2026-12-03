@@ -17,6 +17,7 @@ export default function Auth({ authType }: { authType: string }) {
 
   // I added this
   const [loading, setLoading] = useState(false);
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [claims, setClaims] = useState<JwtPayload | null>(null);
@@ -53,9 +54,10 @@ export default function Auth({ authType }: { authType: string }) {
     setLoading(true);
 
     try {
-      const result = await signUpUser(email, password);
+      const result = await signUpUser(email, password, name);
 
       if (result.sucesses) {
+        setName("");
         setEmail("");
         setPassword("");
         navigate("/dashboard");
@@ -159,6 +161,22 @@ export default function Auth({ authType }: { authType: string }) {
           </div>
 
           <div className="space-y-6">
+            {authType !== "signin" && (
+              <div>
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  className="mt-2.5"
+                  id="name"
+                  placeholder="Your name"
+                  required
+                  // Rejects whitespace-only names, which would be saved as empty
+                  pattern=".*\S.*"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+            )}
+
             <div>
               <Label htmlFor="email">Email</Label>
               <div className="relative mt-2.5">

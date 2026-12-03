@@ -29,3 +29,8 @@ schema.sql
 .env.local
 .env.*.local
 # migrate.ts
+CONTEXT.md
+FILE_STRUCTURE.md
+INSTRUCTIONS.md
+frontend/src/pages/DashMvp.tsx
+rat-dashboard.jpg

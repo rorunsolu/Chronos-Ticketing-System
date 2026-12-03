@@ -39,8 +39,13 @@ const data = {
   },
   navMain: [
     {
-      title: "Overview",
+      title: "Dashboard",
       url: "/dashboard",
+      icon: <LayoutDashboardIcon />,
+    },
+    {
+      title: "Dashmvp",
+      url: "/dashmvp",
       icon: <LayoutDashboardIcon />,
     },
     {
@@ -49,7 +54,7 @@ const data = {
       icon: <FolderIcon />,
     },
     {
-      title: "Agents",
+      title: "My Account",
       url: "/account",
       icon: <UsersIcon />,
     },

@@ -1,7 +1,10 @@
 import express from "express";
-import { supabasePool } from "../db";
-import profileRoutes from "../routes/profileRoutes";
-import protectedRoutes from "../routes/protected";
+import { supabasePool } from "../db.js";
+import profileRoutes from "../routes/profileRoutes.js";
+import ticketRoutes from "../routes/ticketRoutes.js";
+import protectedRoutes from "../routes/protected.js";
+import ticketCommentRoutes from "../routes/ticketCommentRoutes.js";
+import ticketHistoryRoutes from "../routes/ticketHistoryRoutes.js";
 
 const app = express();
 const PORT = 8000;
@@ -24,7 +27,15 @@ app.get("/test-db", async (req, res) => {
 
 app.use("/api/profile", profileRoutes);
 app.use("/api/protected", protectedRoutes);
+app.use("/api/tickets", ticketRoutes);
+app.use("/api/tickets", ticketCommentRoutes);
+app.use("/api/tickets", ticketHistoryRoutes);
 
-app.listen(PORT, () => {
-  console.log("Server is running on http://localhost:" + PORT);
-});
+// Vercel sets VERCEL=1 and calls the exported app itself; locally we listen on 8000
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log("Server is running on http://localhost:" + PORT);
+  });
+}
+
+export default app;

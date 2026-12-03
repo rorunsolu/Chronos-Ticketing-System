@@ -1,0 +1,453 @@
+import { UserAuth } from "@/context/AuthContext";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  // Renamed: the page component below is also called Ticket, and the clash
+  // made App.tsx's default import resolve to the type (TS1485)
+  type Ticket as TicketType,
+  type TicketComment,
+  type TicketHistoryEntry,
+} from "@/common/types";
+import { formatDateTime } from "@/common/utilities";
+import { describeAction, describeChanges } from "@/common/historyFormat";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useParams } from "react-router-dom";
+import { useState, useEffect } from "react";
+
+// export type updationPayload = {
+//   title?: string;
+//   description?: string;
+//   priority?: string;
+//   status?: string;
+// };
+
+const Ticket = () => {
+  const queryClient = useQueryClient();
+
+  const { session } = UserAuth();
+  const { id } = useParams<Pick<TicketType, "id">>();
+  const navigate = useNavigate();
+
+  // Back to the previous page if it was inside the app; react-router stores the
+  // history position in `idx`. Opened directly (idx 0) → go to the tickets list.
+  const goBack = () => {
+    if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+    else navigate("/tickets");
+  };
+
+  const [message, setMessage] = useState("");
+  const [history, setHistory] = useState<TicketHistoryEntry[]>([]);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState("medium");
+  const [status, setStatus] = useState("open");
+
+  // Ability to add comments based on roles/owner/creator
+  // Clicking on comment author should navigate to their profile
+
+  const fetchTicketInfo = async () => {
+    const response = await fetch(`/api/tickets/${id}`, {
+      headers: {
+        Authorization: `Bearer ${session?.access_token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to fetch ticket info");
+    }
+
+    return response.json();
+  };
+
+  const createTicketComment = async () => {
+    const response = await fetch(`/api/tickets/${id}/comments`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${session?.access_token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        message,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to create ticket comment");
+    }
+  };
+
+  const fetchTicketComments = async () => {
+    const response = await fetch(`/api/tickets/${id}/comments`, {
+      headers: {
+        Authorization: `Bearer ${session?.access_token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to fetch ticket info");
+    }
+
+    return response.json();
+  };
+
+  const fetchTicketHistory = async () => {
+    const response = await fetch(`/api/tickets/${id}/history`, {
+      headers: {
+        Authorization: `Bearer ${session?.access_token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to fetch ticket info");
+    }
+
+    return response.json();
+  };
+
+  const updateTicketInfo = async () => {
+    const updationPayload: Record<string, any> = {};
+
+    if (title !== ticketInfo.title) updationPayload.title = title;
+    if (description !== ticketInfo.description)
+      updationPayload.description = description;
+    if (priority !== ticketInfo.priority) updationPayload.priority = priority;
+    if (status !== ticketInfo.status) updationPayload.status = status;
+    if (Object.keys(updationPayload).length === 0)
+      return { updationPayload: null };
+
+    const response = await fetch(`/api/tickets/${id}`, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${session?.access_token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updationPayload),
+    });
+
+    if (!response.ok) {
+      // The backend explains 403s (e.g. "Closed tickets can't be edited", D-03)
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.message ?? "Failed to update ticket info");
+    }
+
+    const json = await response.json();
+    return { json, updationPayload };
+  };
+
+  const closeTicket = async () => {
+    const response = await fetch(`/api/tickets/${id}/close`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${session?.access_token}`,
+      },
+    });
+
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.message ?? "Failed to close ticket");
+    }
+
+    return response.json();
+  };
+
+  // Flow
+
+  // 1. User triggers a mutation
+  // 1.a Comment is made
+  // 1.b Ticket is updated
+
+  // 2. Mutation runs a function
+  // 2.a commentMutation runs createTicketComment
+  // 2.b ticketUpdateMutation runs updateTicketInfo
+
+  // 3. Said functions sends/gets data to/from backend
+  // 3.a createTicketComment sends comment to backend
+  // 3.b updateTicketInfo sends updates to backend
+
+  // 4. If successful, mutation can trigger and optional action
+  // 4.a commentMutation clears message/comment local state/field
+  // 4.b both invalidate queries
+  // History is written by the backend in the same transaction as the update/comment (D-02),
+  // so here we only refetch it.
+
+  const ticketUpdateMutation = useMutation({
+    mutationFn: updateTicketInfo,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
+      queryClient.invalidateQueries({ queryKey: ["ticketHistory", id] });
+    },
+  });
+
+  const closeMutation = useMutation({
+    mutationFn: closeTicket,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
+      queryClient.invalidateQueries({ queryKey: ["ticketHistory", id] });
+    },
+  });
+
+  const commentMutation = useMutation({
+    mutationFn: createTicketComment,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticketComments", id] });
+      queryClient.invalidateQueries({ queryKey: ["ticketHistory", id] });
+      setMessage("");
+    },
+  });
+
+  const {
+    data: ticketHistory,
+    isLoading: historyLoading,
+    error: historyError,
+  } = useQuery({
+    queryKey: ["ticketHistory", id],
+    queryFn: fetchTicketHistory,
+    enabled: !!session?.access_token && !!id,
+  });
+
+  const {
+    data: ticketInfo,
+    isLoading: ticketLoading,
+    error: ticketError,
+  } = useQuery({
+    queryKey: ["ticketInfo", id],
+    queryFn: fetchTicketInfo,
+    enabled: !!session?.access_token && !!id,
+  });
+
+  const {
+    data: comments,
+    isLoading: commentsLoading,
+    error: commentsError,
+  } = useQuery({
+    queryKey: ["ticketComments", id],
+    queryFn: fetchTicketComments,
+    enabled: !!session?.access_token && !!id,
+  });
+
+  useEffect(() => {
+    if (ticketInfo) {
+      setTitle(ticketInfo.title);
+      setDescription(ticketInfo.description);
+      setPriority(ticketInfo.priority);
+      setStatus(ticketInfo.status);
+    }
+    if (ticketHistory) {
+      setHistory(ticketHistory);
+    }
+  }, [ticketInfo, ticketHistory]);
+
+  // FIXME: Updating the prio does not set action type to priority_changed
+  // FIXME: Do i even need this to happen? The history tree can just use the json from changed_fields to manipulate the data shown in the UI?
+  // FIXMED: History cards not displaying correct info
+
+  if (ticketLoading || commentsLoading) return <p>Loading...</p>;
+  if (ticketError) return <p>Error: {ticketError.message}</p>;
+  if (historyLoading) return <p>Loading ticket history...</p>;
+
+  const isUnchanged =
+    title === ticketInfo.title &&
+    description === ticketInfo.description &&
+    priority === ticketInfo.priority &&
+    status === ticketInfo.status;
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="rounded-lg border border-input bg-background p-6">
+        <h2 className="text-lg font-semibold">Ticket Details</h2>
+        <Separator className="my-4" />
+
+        <form className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="md:col-span-2 space-y-4">
+            <Field>
+              <FieldLabel>Title</FieldLabel>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Ticket title"
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel>Description</FieldLabel>
+              <Textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={4}
+              />
+            </Field>
+          </div>
+
+          <div className="space-y-4">
+            <Field>
+              <FieldLabel>Priority</FieldLabel>
+              <Select
+                value={priority}
+                // Base UI passes null when the selection is cleared; ignore that
+                onValueChange={(v) => v && setPriority(v)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select priority" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="urgent">Urgent</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field>
+              <FieldLabel>Status</FieldLabel>
+              <Select
+                value={status}
+                onValueChange={(v) => v && setStatus(v)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="open">Open</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="resolved">Resolved</SelectItem>
+                  <SelectItem value="closed">Closed</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <div className="flex justify-end mt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={goBack}
+              >
+                Go back
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                className="ml-2"
+                onClick={() => closeMutation.mutate()}
+                disabled={
+                  ticketInfo.status === "closed" || closeMutation.isPending
+                }
+              >
+                {closeMutation.isPending ? "Closing..." : "Close ticket"}
+              </Button>
+              <Button
+                className="ml-2"
+                onClick={() => ticketUpdateMutation.mutate()}
+                disabled={isUnchanged || ticketUpdateMutation.isPending}
+              >
+                {ticketUpdateMutation.isPending ? "Updating..." : "Update"}
+              </Button>
+            </div>
+            {(ticketUpdateMutation.error || closeMutation.error) && (
+              <p className="text-sm text-destructive text-right">
+                {(ticketUpdateMutation.error ?? closeMutation.error)?.message}
+              </p>
+            )}
+          </div>
+        </form>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="rounded-lg border border-input bg-background p-4">
+          <h3 className="font-semibold mb-2">Comments</h3>
+          {commentsError && <p>Error loading comments</p>}
+
+          <div className="space-y-3">
+            {(comments ?? []).length === 0 ? (
+              <p>No comments yet</p>
+            ) : (
+              (comments ?? []).map((comment: TicketComment) => (
+                <article
+                  key={comment.id}
+                  className="rounded-md border border-input bg-input/30 p-3"
+                >
+                  <p className="font-medium">
+                    {comment.author_name ?? "Unknown"}
+                  </p>
+                  <p className="mb-1">{comment.message}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {formatDateTime(comment.created_at)}
+                  </p>
+                </article>
+              ))
+            )}
+          </div>
+
+          <form
+            className="mt-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              commentMutation.mutate();
+            }}
+          >
+            <Field>
+              <Textarea
+                placeholder="Write a comment..."
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                rows={3}
+              />
+            </Field>
+            <div className="flex justify-end mt-2">
+              <Button type="submit">Submit</Button>
+            </div>
+          </form>
+        </div>
+
+        <div className="rounded-lg border border-input bg-background p-4">
+          <h3 className="font-semibold mb-2">History</h3>
+          {historyError && <p>Error loading history</p>}
+
+          <div className="space-y-3">
+            {(history ?? []).length === 0 ? (
+              <p>No history yet</p>
+            ) : (
+              (history ?? []).map((entry: TicketHistoryEntry) => (
+                <article
+                  key={entry.id}
+                  className="rounded-md border border-input bg-input/30 p-3"
+                >
+                  <p className="font-medium">
+                    {entry.actor_name}{" "}
+                    <span className="text-sm font-normal text-muted-foreground">
+                      {describeAction(entry.action_type)}
+                    </span>
+                  </p>
+                  {describeChanges(entry.changed_fields).map((line) => (
+                    <p
+                      key={line}
+                      className="text-sm break-words"
+                    >
+                      {line}
+                    </p>
+                  ))}
+                  <p className="text-sm text-muted-foreground">
+                    {formatDateTime(entry.created_at)}
+                  </p>
+                </article>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Ticket;

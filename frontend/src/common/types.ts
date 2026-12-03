@@ -37,6 +37,7 @@ export interface AuthContextValue {
   signUpUser: (
     email: string,
     password: string,
+    name: string,
   ) => Promise<
     | {
         sucesses: boolean;
@@ -54,3 +55,81 @@ export interface AuthContextValue {
 export interface AuthContextProviderProps {
   children: ReactNode;
 }
+
+export type Ticket = {
+  id: string;
+  title: string;
+  description: string;
+
+  status: TicketStatus;
+  priority: TicketPriority;
+
+  assigned_to: string | null;
+
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+
+  sla_policy_id: string | null;
+
+  first_responded_at: string | null;
+  response_due_at: string | null;
+  resolution_due_at: string | null;
+};
+
+export type TicketStatus =
+  | "open"
+  | "in_progress"
+  | "pending"
+  | "resolved"
+  | "closed";
+
+export type TicketPriority = "low" | "medium" | "high" | "urgent";
+
+export type TicketComment = {
+  id: string;
+  message: string;
+  created_at: string;
+  created_by: string;
+  ticket_id: string; //FIXME do i even need this
+  author_name: string | null; // joined from users by GET /comments
+};
+
+export type TicketHistoryEntry = {
+  // maybe have a page on the account page where u can see your history of actions?
+  id: string;
+  ticket_id: string;
+  actor_id: string;
+  actor_name: string;
+  actor_perm_level: string;
+  action_type: ticketHistoryAction;
+  created_at: string;
+  // Rows written before D-02 have an older flat shape, hence the Record fallback
+  changed_fields: ChangedFields | Record<string, unknown>; // NOT NULL (D-05)
+};
+
+// D-19: shape of ticket_history.changed_fields (keep in sync with ticketHistoryService.ts)
+export type FieldChange<T> = { from: T; to: T };
+export type UserRef = { id: string; name: string };
+
+export type ChangedFields =
+  // Field edits: one field per entry (D-04)
+  | { title: FieldChange<string> }
+  | { description: FieldChange<string> }
+  | { status: FieldChange<TicketStatus> } // status_changed, closed, reopened
+  | { priority: FieldChange<TicketPriority> }
+  | { assigned_to: FieldChange<UserRef | null> } // assigned, unassigned
+  // Events that aren't a field edit
+  | { comment_id: string; message: string } // commented
+  | Record<string, never>; // created: {}
+
+export type ticketHistoryAction =
+  | "created"
+  | "updated"
+  | "assigned"
+  | "unassigned"
+  | "status_changed"
+  | "priority_changed"
+  | "commented"
+  | "closed"
+  | "reopened";

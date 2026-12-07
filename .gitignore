@@ -31,6 +31,6 @@ schema.sql
 # migrate.ts
 CONTEXT.md
 FILE_STRUCTURE.md
+CV_NOTES.md
 INSTRUCTIONS.md
-frontend/src/pages/DashMvp.tsx
 rat-dashboard.jpg

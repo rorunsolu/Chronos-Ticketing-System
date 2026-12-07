@@ -15,9 +15,11 @@ import {
   // Renamed: the page component below is also called Ticket, and the clash
   // made App.tsx's default import resolve to the type (TS1485)
   type Ticket as TicketType,
+  type PermLevel,
   type TicketComment,
   type TicketHistoryEntry,
 } from "@/common/types";
+import { getSelectableStatuses } from "@/common/ticketRules";
 import { formatDateTime } from "@/common/utilities";
 import { describeAction, describeChanges } from "@/common/historyFormat";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -95,6 +97,21 @@ const Ticket = () => {
 
     if (!response.ok) {
       throw new Error("Failed to fetch ticket info");
+    }
+
+    return response.json();
+  };
+
+  // Same request and query key as the sidebar, so this usually comes from the cache
+  const fetchProfile = async (): Promise<{ perm_level: PermLevel }> => {
+    const response = await fetch("/api/profile", {
+      headers: {
+        Authorization: `Bearer ${session?.access_token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to fetch profile");
     }
 
     return response.json();
@@ -235,6 +252,13 @@ const Ticket = () => {
     enabled: !!session?.access_token && !!id,
   });
 
+  // Decides which status options to show (D-03)
+  const { data: profile } = useQuery({
+    queryKey: ["profile"],
+    queryFn: fetchProfile,
+    enabled: !!session?.access_token,
+  });
+
   useEffect(() => {
     if (ticketInfo) {
       setTitle(ticketInfo.title);
@@ -318,11 +342,17 @@ const Ticket = () => {
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="open">Open</SelectItem>
-                  <SelectItem value="in_progress">In Progress</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="resolved">Resolved</SelectItem>
-                  <SelectItem value="closed">Closed</SelectItem>
+                  {getSelectableStatuses(
+                    profile?.perm_level,
+                    ticketInfo.status,
+                  ).map((option) => (
+                    <SelectItem
+                      key={option.value}
+                      value={option.value}
+                    >
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </Field>

@@ -86,6 +86,8 @@ export type TicketStatus =
 
 export type TicketPriority = "low" | "medium" | "high" | "urgent";
 
+export type PermLevel = "user" | "agent" | "admin";
+
 export type TicketComment = {
   id: string;
   message: string;

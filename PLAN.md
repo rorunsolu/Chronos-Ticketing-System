@@ -7,7 +7,7 @@ Phase order is a suggestion — reorder freely.
 
 **Current phase: 2 — Roles & agent workflow** (started 2026-12-06). Built in slices: visibility (done) → assign → reopen → first response → admin permission endpoint. The dashboard layout (Phase 3) is already merged into `Backend-Core`.
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-07_
 
 ---
 
@@ -90,8 +90,9 @@ Not tied to a phase. Fix these before relying on the deployed (Vercel) app. Deta
 - [x] Point the git remote at the renamed GitHub repo (`Chronos-Ticketing-System`)
 - [ ] **You:** add `SUPABASE_POSTGRESS_CONNECTION_STRING` to the backend's Vercel env vars, using Supabase's Transaction pooler string (port 6543; see `db.ts`). The project only has the integration's `POSTGRES_*` vars (checked 2026-12-06)
 - [ ] **You:** add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the frontend's Vercel env vars, and remove the server secrets the Supabase integration added there (still missing / present on 2026-12-06)
-- [ ] Merge PR #4 (`Backend-Core` → `main`) so Vercel deploys the fixes. The live backend still returns 500 until then (checked 2026-12-06). Remove the test file `frontend/testcommit.md` first if it shouldn't go to `main`
-- [ ] After deploying: check the backend logs and test the live endpoints
+- [x] Merge PR #4 (`Backend-Core` → `main`) so Vercel deploys the fixes. Merged 2026-12-07 (`a3e08fd`); both production deploys succeeded, and `GET /api/tickets` without a token now returns 401 instead of 500
+- [x] Fix the frontend Vercel build: every deploy failed because a plain `npm install` hit ERESOLVE (`@vitest/coverage-v8` 4.1.10 pinned `@vitest/browser` 4.1.10 while the other Vitest packages were on 4.1.12). Bumped coverage-v8 to 4.1.12 (`f033a83`)
+- [ ] After deploying: check the backend logs and test the live endpoints while signed in (needs the env vars above; the unauthenticated 401 doesn't touch the DB)
 
 ## Later / maybe
 

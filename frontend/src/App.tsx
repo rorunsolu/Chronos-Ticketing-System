@@ -3,7 +3,6 @@ import AuthenticatedLayout from "@/components/AuthenticatedLayout";
 import { ThemeProvider } from "@/components/theme-provider";
 import "@/index.css";
 import Account from "@/pages/Account";
-import DashMvp from "@/pages/DashMvp";
 //import Page from "@/app/dashboard/page";
 import LoginPage from "@/pages/LoginPage";
 import SignupPage from "@/pages/SignupPage";
@@ -71,18 +70,6 @@ const App = (): FunctionComponent => {
             session ? (
               <AuthenticatedLayout>
                 <Dashboard />
-              </AuthenticatedLayout>
-            ) : (
-              <Navigate to="/landing" />
-            )
-          }
-        />
-        <Route
-          path="/dashmvp"
-          element={
-            session ? (
-              <AuthenticatedLayout>
-                <DashMvp />
               </AuthenticatedLayout>
             ) : (
               <Navigate to="/landing" />

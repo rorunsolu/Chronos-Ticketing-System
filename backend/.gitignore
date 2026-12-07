@@ -29,3 +29,5 @@ schema.sql
 .env.local
 .env.*.local
 # migrate.ts
+.vercel
+.env*

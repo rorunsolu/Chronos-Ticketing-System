@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 type ProfileData = {
   name: string;
   email: string;
-  role: string;
+  permLevel: string;
 };
 
 const AccountPage = ({ session }: { session: Session }) => {
@@ -17,7 +17,7 @@ const AccountPage = ({ session }: { session: Session }) => {
   const [formData, setFormData] = useState<ProfileData>({
     name: "",
     email: "",
-    role: "",
+    permLevel: "",
   });
 
   const queryClient = useQueryClient();
@@ -39,7 +39,7 @@ const AccountPage = ({ session }: { session: Session }) => {
       throw new Error("Failed to fetch profile");
     }
 
-    return await response.json();
+    return response.json();
   };
 
   const updateProfile = async (data: ProfileData) => {
@@ -51,8 +51,13 @@ const AccountPage = ({ session }: { session: Session }) => {
         //! NEED TO DEAL WITH THE ABOVE
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(data),
+      // Only the name is editable; permission level is admin-only (D-06)
+      body: JSON.stringify({ name: data.name }),
     });
+
+    if (!response.ok) {
+      throw new Error("Failed to update profile");
+    }
 
     return response.json();
   };
@@ -67,7 +72,7 @@ const AccountPage = ({ session }: { session: Session }) => {
       setFormData({
         name: profile?.name,
         email: profile?.email,
-        role: profile?.role,
+        permLevel: profile?.perm_level,
       });
       console.log("Profile updated successfully");
     },
@@ -93,9 +98,9 @@ const AccountPage = ({ session }: { session: Session }) => {
   useEffect(() => {
     if (profile) {
       setFormData({
-        name: profile.name ?? "",
-        email: profile.email ?? "",
-        role: profile.role ?? "",
+        name: profile.name,
+        email: profile.email,
+        permLevel: profile.perm_level,
       });
     }
   }, [profile]);
@@ -169,17 +174,17 @@ const AccountPage = ({ session }: { session: Session }) => {
 
               <div className="col-span-full sm:col-span-3">
                 <Field className="gap-2">
-                  <FieldLabel htmlFor="role">Role</FieldLabel>
+                  <FieldLabel htmlFor="permLevel">Permission level</FieldLabel>
                   <Input
                     disabled
-                    id="role"
-                    name="role"
+                    id="permLevel"
+                    name="permLevel"
                     //placeholder="Senior Manager"
                     type="text"
-                    value={formData.role}
+                    value={formData.permLevel}
                   />
                   <FieldDescription>
-                    Roles can only be changed by system admin.
+                    Permission level can only be changed by system admin.
                   </FieldDescription>
                 </Field>
               </div>

@@ -1,23 +1,23 @@
 import "@/App.css";
-// import { ApplicationShell1 } from "@/components/application-shell1";
 import AuthenticatedLayout from "@/components/AuthenticatedLayout";
 import { ThemeProvider } from "@/components/theme-provider";
 import "@/index.css";
-import AccountPage from "@/pages/AccountPage";
-// import Dashboard from "@/pages/Dashboard";
-import Page from "@/app/dashboard/page";
+import Account from "@/pages/Account";
+//import Page from "@/app/dashboard/page";
 import LoginPage from "@/pages/LoginPage";
 import SignupPage from "@/pages/SignupPage";
-import TicketPage from "@/pages/TicketPage";
+import Tickets from "@/pages/Tickets";
 import { Route, Routes } from "react-router-dom";
 import type { FunctionComponent } from "@/common/types";
 import Home from "@/pages/Home";
 import Landing from "@/pages/Landing";
-import { UserAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { Navigate } from "react-router-dom";
+import Ticket from "./pages/Ticket";
+import Dashboard from "./pages/Dashboard";
 
 const App = (): FunctionComponent => {
-  const { session } = UserAuth();
+  const { session } = useAuth();
 
   return (
     <ThemeProvider
@@ -30,10 +30,6 @@ const App = (): FunctionComponent => {
           element={<Landing />}
         />
         <Route
-          path="/"
-          element={<Home />}
-        />
-        <Route
           path="/signin"
           element={<LoginPage />}
         />
@@ -43,11 +39,37 @@ const App = (): FunctionComponent => {
         />
 
         <Route
+          path="/ticket/:id"
+          element={
+            session ? (
+              <AuthenticatedLayout>
+                <Ticket />
+              </AuthenticatedLayout>
+            ) : (
+              <Navigate to="/landing" />
+            )
+          }
+        />
+
+        <Route
+          path="/"
+          element={
+            session ? (
+              <AuthenticatedLayout>
+                <Home />
+              </AuthenticatedLayout>
+            ) : (
+              <Navigate to="/landing" />
+            )
+          }
+        />
+
+        <Route
           path="/dashboard"
           element={
             session ? (
               <AuthenticatedLayout>
-                <Page />
+                <Dashboard />
               </AuthenticatedLayout>
             ) : (
               <Navigate to="/landing" />
@@ -60,7 +82,7 @@ const App = (): FunctionComponent => {
           element={
             session ? (
               <AuthenticatedLayout>
-                <AccountPage session={session} />
+                <Account session={session} />
               </AuthenticatedLayout>
             ) : (
               <Navigate to="/landing" />
@@ -73,7 +95,7 @@ const App = (): FunctionComponent => {
           element={
             session ? (
               <AuthenticatedLayout>
-                <TicketPage />
+                <Tickets />
               </AuthenticatedLayout>
             ) : (
               <Navigate to="/landing" />

@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { UserAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 
 const data = {
   user: {
@@ -39,7 +39,7 @@ const data = {
   },
   navMain: [
     {
-      title: "Overview",
+      title: "Dashboard",
       url: "/dashboard",
       icon: <LayoutDashboardIcon />,
     },
@@ -49,7 +49,7 @@ const data = {
       icon: <FolderIcon />,
     },
     {
-      title: "Agents",
+      title: "My Account",
       url: "/account",
       icon: <UsersIcon />,
     },
@@ -121,7 +121,7 @@ const data = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { session } = UserAuth();
+  const { session } = useAuth();
 
   const getProfile = async () => {
     const response = await fetch("/api/profile", {

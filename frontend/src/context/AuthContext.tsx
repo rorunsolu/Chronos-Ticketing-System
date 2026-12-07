@@ -14,10 +14,13 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const signUpUser = async (email: string, password: string) => {
+  const signUpUser = async (email: string, password: string, name: string) => {
     const { data, error } = await supabase.auth.signUp({
       email: email.toLowerCase(),
       password: password,
+      // Stored in auth.users.raw_user_meta_data; the handle_new_user trigger
+      // copies it into public.users.name
+      options: { data: { name: name.trim() } },
     });
 
     if (error) {
@@ -74,11 +77,11 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
 
 export default AuthContextProviderV2;
 
-export const UserAuth = () => {
+export const useAuth = () => {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("UserAuth must be used within AuthContextProviderV2");
+    throw new Error("useAuth must be used within AuthContextProviderV2");
   }
 
   return context;

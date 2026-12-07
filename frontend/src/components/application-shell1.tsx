@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import * as React from "react";
-import { UserAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { ModeToggle } from "@/components/themeToggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -65,7 +65,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * TODO:
- * - [ ] Replace hardcoded user data with the authenticated user from UserAuth()
+ * - [ ] Replace hardcoded user data with the authenticated user from useAuth()
  * - [ ] Hide the shell on public/auth pages and only show it for protected routes
  * - [ ] Replace href-based navigation with router navigation using useNavigate() or NavLink
  * - [ ] Use the shared auth signOut method instead of calling Supabase directly from the shell
@@ -77,8 +77,7 @@ import { cn } from "@/lib/utils";
  * - [ ] Keep the footer/support items aligned with real app actions instead of demo placeholders
  */
 
-// TODO: Replace hardcoded user data with the authenticated user from UserAuth()
-// FIXME: GDGD hg
+// TODO: Replace hardcoded user data with the authenticated user from useAuth()
 
 type NavItem = {
   label: string;
@@ -288,7 +287,7 @@ const NavMenuItem = ({ item }: { item: NavItem }) => {
 
 const NavUser = ({ user }: { user: UserData }) => {
   const navigate = useNavigate();
-  const { signOut } = UserAuth();
+  const { signOut } = useAuth();
 
   const handleLogout = async () => {
     signOut();

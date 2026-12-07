@@ -1,0 +1,280 @@
+.dashboard {
+    min-height: 100vh;
+    background: #0b1220;
+    color: #e5e7eb;
+    font-family: Inter, "Segoe UI", sans-serif;
+
+    &__topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 24px;
+        background: rgba(17, 24, 39, 0.9);
+        box-shadow: 0 1px 0 rgba(148, 163, 184, 0.12);
+    }
+
+    &__topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+    }
+
+    &__brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: #2563eb;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    &__nav {
+        display: flex;
+        gap: 18px;
+        font-size: 14px;
+    }
+
+    &__nav-link {
+        color: #9ca3af;
+        text-decoration: none;
+        transition: color 0.2s ease;
+
+        &:hover,
+        &:focus {
+            color: #f3f4f6;
+        }
+
+        &--active {
+            color: #f3f4f6;
+        }
+    }
+
+    &__controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    &__search {
+        width: 220px;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 8px;
+        background: #0f172a;
+        color: #e5e7eb;
+        font-size: 14px;
+        outline: none;
+        box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.2);
+
+        &::placeholder {
+            color: #94a3b8;
+        }
+    }
+
+    &__action {
+        padding: 8px 10px;
+        border: none;
+        border-radius: 8px;
+        background: #111827;
+        color: #e5e7eb;
+        font-size: 14px;
+        cursor: pointer;
+        box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.16);
+
+        &--primary {
+            background: #2563eb;
+            color: #fff;
+            font-weight: 600;
+        }
+    }
+
+    &__avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #374151;
+        color: #f3f4f6;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    &__content {
+        padding: 24px;
+    }
+
+    &__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+    }
+
+    &__subtitle {
+        margin: 0;
+        color: #94a3b8;
+        font-size: 13px;
+    }
+
+    &__title {
+        margin: 4px 0 0;
+        color: #f8fafc;
+        font-size: 28px;
+    }
+
+    &__logout {
+        padding: 8px 14px;
+        border: none;
+        border-radius: 8px;
+        background: #111827;
+        color: #e5e7eb;
+        cursor: pointer;
+        box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.16);
+    }
+
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(180px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    &__stat-card {
+        padding: 16px;
+        border-radius: 12px;
+        background: #111827;
+        box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.08);
+    }
+
+    &__stat-label {
+        color: #94a3b8;
+        font-size: 13px;
+    }
+
+    &__stat-value {
+        display: block;
+        margin-top: 8px;
+        color: #f8fafc;
+        font-size: 28px;
+        font-weight: 700;
+    }
+
+    &__panel-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 16px;
+    }
+
+    &__panel {
+        padding: 16px;
+        border-radius: 12px;
+        background: #111827;
+        box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.08);
+    }
+
+    &__panel-title {
+        margin: 0 0 12px;
+        color: #f8fafc;
+        font-size: 18px;
+    }
+
+    &__ticket-list,
+    &__team-list {
+        display: grid;
+        gap: 10px;
+    }
+
+    &__ticket-row {
+        display: grid;
+        grid-template-columns: 1fr 2fr 1fr 1fr;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #0f172a;
+        color: #e5e7eb;
+        font-size: 14px;
+    }
+
+    &__ticket-id,
+    &__ticket-status,
+    &__ticket-priority,
+    &__ticket-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__team-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #e5e7eb;
+    }
+
+    &__footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        margin-top: 24px;
+    }
+
+    &__link {
+        color: #93c5fd;
+        text-decoration: underline;
+    }
+
+    &__table {
+        width: 100%;
+        margin-top: 24px;
+        border-collapse: collapse;
+        background: #111827;
+        color: #e5e7eb;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.08);
+    }
+
+    &__table-head {
+        background: #0f172a;
+    }
+
+    &__table-row {
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+
+        &--header {
+            background: #0f172a;
+        }
+    }
+
+    &__table-header-cell,
+    &__table-cell {
+        padding: 12px 14px;
+        text-align: left;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    &__table-header-cell {
+        color: #cbd5e1;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    &__table-header-content {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    &__table-cell {
+        color: #e5e7eb;
+        font-size: 14px;
+    }
+}

@@ -52,7 +52,7 @@ const Landing = () => {
             </a>{" "}
             <a
               className="hover:underline hover:cursor-pointer"
-              onClick={() => navigate("/ticket")}
+              onClick={() => navigate("/tickets")}
             >
               Ticket
             </a>{" "}

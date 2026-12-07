@@ -1,5 +1,5 @@
 import { Response } from "express";
-import { AuthedRequest } from "../middleware/authMw.js";
+import { AuthedRequest, getActor } from "../middleware/authMw.js";
 import { getTicketHistoryByTicketId } from "../services/ticketHistoryService.js";
 
 // History is only written by the backend services (D-02), so there's no create endpoint.
@@ -14,7 +14,12 @@ export async function getTicketHistory(req: AuthedRequest, res: Response) {
         .json({ message: "Ticket ID is required to get history" });
     }
 
-    const history = await getTicketHistoryByTicketId(ticketId);
+    const history = await getTicketHistoryByTicketId(ticketId, getActor(req));
+
+    // Missing or not visible to this caller (D-29)
+    if (!history) {
+      return res.status(404).json({ message: "Ticket not found" });
+    }
 
     console.log("Ticket history for ID:", ticketId);
     return res.json(history);

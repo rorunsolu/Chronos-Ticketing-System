@@ -1,11 +1,9 @@
 import { Response } from "express";
-import { AuthedRequest } from "../middleware/authMw.js";
-import { type TicketComment } from "../services/ticketCommentService.js";
+import { AuthedRequest, getActor } from "../middleware/authMw.js";
 import * as ticketCommentService from "../services/ticketCommentService.js";
 
 export async function createComment(req: AuthedRequest, res: Response) {
   try {
-    const createdById = req.user?.sub as string;
     const message = req.body.message as string;
     const { ticketId } = req.params as { ticketId: string };
 
@@ -17,7 +15,16 @@ export async function createComment(req: AuthedRequest, res: Response) {
 
     const data = { message, ticketId };
 
-    const comment = await ticketCommentService.createComment(createdById, data);
+    const comment = await ticketCommentService.createComment(
+      getActor(req),
+      data,
+    );
+
+    // Missing or not visible to this caller (D-29)
+    if (!comment) {
+      return res.status(404).json({ message: "Ticket not found" });
+    }
+
     console.log("Comment created:", comment);
     res.status(201).json(comment);
   } catch (error) {
@@ -36,7 +43,14 @@ export async function getTicketComments(req: AuthedRequest, res: Response) {
         .json({ message: "Ticket ID is required to get comments" });
     }
 
-    const comments = await ticketCommentService.getCommentsByTicketId(ticketId);
+    const comments = await ticketCommentService.getCommentsByTicketId(
+      ticketId,
+      getActor(req),
+    );
+
+    if (!comments) {
+      return res.status(404).json({ message: "Ticket not found" });
+    }
 
     res.json(comments);
   } catch (error) {

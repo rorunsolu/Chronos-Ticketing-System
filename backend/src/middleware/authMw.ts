@@ -1,12 +1,22 @@
 import { Request, Response, NextFunction } from "express";
 import { createRemoteJWKSet, jwtVerify, JWTPayload } from "jose";
 import { supabasePool } from "../db.js";
+import type { Actor } from "../services/ticketAccess.js";
 
 const JWKS_URL = `${process.env.SUPABASE_URL}/auth/v1/.well-known/jwks.json`;
 const JWKS = createRemoteJWKSet(new URL(JWKS_URL));
 
 export interface AuthedRequest extends Request {
   user?: JWTPayload;
+}
+
+// The signed-in user as the services expect it. Only use behind requireAuth,
+// which guarantees req.user is set from a verified token.
+export function getActor(req: AuthedRequest): Actor {
+  return {
+    sub: req.user?.sub as string,
+    appRole: req.user?.appRole as string | undefined,
+  };
 }
 
 export const requireAuth = async (

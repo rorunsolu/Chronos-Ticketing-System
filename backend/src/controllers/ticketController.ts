@@ -1,17 +1,17 @@
 import { Response } from "express";
-import { AuthedRequest } from "../middleware/authMw.js";
+import { AuthedRequest, getActor } from "../middleware/authMw.js";
 import * as ticketService from "../services/ticketService.js";
 
+// D-03: agents/admins get every ticket, a user only their own
 export async function getTickets(req: AuthedRequest, res: Response) {
   try {
-    const createdById = req.user?.sub as string;
-    const tickets = await ticketService.getTicketsForUser(createdById);
+    const tickets = await ticketService.getVisibleTickets(getActor(req));
     res.json(tickets);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Server error" });
   }
-} // FIXME: This technically only gets tickets for the logged in user not all tickets in general
+}
 
 export async function createTicket(req: AuthedRequest, res: Response) {
   try {
@@ -33,9 +33,9 @@ export async function createTicket(req: AuthedRequest, res: Response) {
 export async function getTicketById(req: AuthedRequest, res: Response) {
   try {
     const { id } = req.params as { id: string };
-    const createdById = req.user?.sub as string;
-    const ticket = await ticketService.getTicketById(id, createdById);
+    const ticket = await ticketService.getTicketById(id, getActor(req));
 
+    // Missing or not visible to this caller: same answer either way (D-29)
     if (!ticket) {
       return res.status(404).json({ message: "Ticket not found" });
     }
@@ -48,20 +48,11 @@ export async function getTicketById(req: AuthedRequest, res: Response) {
   }
 }
 
-// Messages for each reason the service refuses a change
+// Messages for each reason the service refuses an edit on a ticket the caller can see
 const FORBIDDEN_MESSAGES = {
-  not_owner: "You can only edit your own tickets",
   ticket_closed: "Closed tickets can't be edited",
   status_not_allowed: "You can only change the status to closed",
-  forbidden: "Not authorized to close this ticket",
 } as const;
-
-function getActor(req: AuthedRequest): ticketService.Actor {
-  return {
-    sub: req.user?.sub as string,
-    appRole: req.user?.appRole as string | undefined,
-  };
-}
 
 export async function updateTicket(req: AuthedRequest, res: Response) {
   try {
@@ -102,12 +93,7 @@ export async function closeTicket(req: AuthedRequest, res: Response) {
       if (result.reason === "not_found") {
         return res.status(404).json({ message: "Ticket not found" });
       }
-      if (result.reason === "already_closed") {
-        return res.status(409).json({ message: "Ticket is already closed" });
-      }
-      return res
-        .status(403)
-        .json({ message: FORBIDDEN_MESSAGES[result.reason] });
+      return res.status(409).json({ message: "Ticket is already closed" });
     }
 
     console.log("Ticket closed with ID:", id);

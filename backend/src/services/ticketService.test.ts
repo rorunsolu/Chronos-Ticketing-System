@@ -32,6 +32,7 @@ function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
 }
 
 // D-17: agents and admins can close any ticket; a user can close tickets they created.
+// Someone else's ticket is "not_found" for a user (D-29).
 describe("getCloseDecision", () => {
   it.each([
     // [permission level, caller, ticket status, expected]
@@ -39,9 +40,9 @@ describe("getCloseDecision", () => {
     ["admin", OTHER_USER_ID, "resolved", "ok"],
     ["user", OWNER_ID, "open", "ok"],
     ["user", OWNER_ID, "resolved", "ok"],
-    ["user", OTHER_USER_ID, "open", "forbidden"],
-    // Permission is checked before status, so a stranger can't learn it's closed
-    ["user", OTHER_USER_ID, "closed", "forbidden"],
+    ["user", OTHER_USER_ID, "open", "not_found"],
+    // Visibility is checked before status, so a stranger can't learn it's closed
+    ["user", OTHER_USER_ID, "closed", "not_found"],
     ["user", OWNER_ID, "closed", "already_closed"],
     ["agent", OTHER_USER_ID, "closed", "already_closed"],
   ] as const)(
@@ -54,7 +55,8 @@ describe("getCloseDecision", () => {
 });
 
 // D-03: agents/admins edit anything; a user edits their own ticket, not once
-// it's closed, and can only change the status to closed.
+// it's closed, and can only change the status to closed. Someone else's ticket
+// is "not_found" for a user (D-29).
 describe("getEditDecision", () => {
   it.each([
     // [permission level, caller, ticket status, changes, expected]
@@ -64,7 +66,9 @@ describe("getEditDecision", () => {
     ["user", OWNER_ID, "open", { title: "New", priority: "high" }, "ok"],
     ["user", OWNER_ID, "resolved", { description: "More detail" }, "ok"],
     ["user", OWNER_ID, "open", { status: "closed" }, "ok"],
-    ["user", OTHER_USER_ID, "open", { title: "New" }, "not_owner"],
+    ["user", OTHER_USER_ID, "open", { title: "New" }, "not_found"],
+    // Visibility is checked first, so a stranger can't learn it's closed
+    ["user", OTHER_USER_ID, "closed", { title: "New" }, "not_found"],
     ["user", OWNER_ID, "closed", { title: "New" }, "ticket_closed"],
     ["user", OWNER_ID, "open", { status: "in_progress" }, "status_not_allowed"],
     ["user", OWNER_ID, "resolved", { status: "open" }, "status_not_allowed"],

@@ -1,4 +1,5 @@
 import { supabasePool, withTransaction } from "../db.js";
+import { getVisibleTicket, type Actor } from "./ticketAccess.js";
 import { createTicketHistoryEntry } from "./ticketHistoryService.js";
 
 export type TicketComment = {
@@ -14,14 +15,20 @@ export type TicketCommentWithAuthor = TicketComment & {
   author_name: string | null;
 };
 
+// Returns undefined if the ticket doesn't exist or the actor can't see it (D-29).
+// Anyone who can see a ticket can comment, in any status (D-30).
 export async function createComment(
-  createdById: string,
+  actor: Actor,
   data: { message: string; ticketId: string },
 ) {
   const { message, ticketId } = data;
+  const createdById = actor.sub;
 
   // Comment + its "commented" history entry are saved together (D-02)
   return withTransaction(async (client) => {
+    const ticket = await getVisibleTicket(client, ticketId, actor);
+    if (!ticket) return undefined;
+
     const result = await client.query(
       `
         INSERT INTO public.ticket_comments (ticket_id, message, created_by)
@@ -42,7 +49,11 @@ export async function createComment(
   });
 }
 
-export async function getCommentsByTicketId(ticketId: string) {
+// Returns undefined if the ticket doesn't exist or the actor can't see it (D-29)
+export async function getCommentsByTicketId(ticketId: string, actor: Actor) {
+  const ticket = await getVisibleTicket(supabasePool, ticketId, actor);
+  if (!ticket) return undefined;
+
   // Getting all comments for this specific ticket regardless of who made the comments.
   // LEFT JOIN adds the author's name from users; LEFT (not INNER) keeps the comment
   // even if no users row matches, in which case author_name is NULL.

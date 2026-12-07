@@ -1,5 +1,11 @@
 import { supabasePool, withTransaction } from "../db.js";
 import {
+  canViewTicket,
+  getVisibleTicket,
+  isStaff,
+  type Actor,
+} from "./ticketAccess.js";
+import {
   createTicketHistoryEntry,
   fieldChange,
   getActionTypeForChange,
@@ -46,10 +52,18 @@ export type TicketPriority = "low" | "medium" | "high" | "urgent";
 // TODO: Unified type file across backlend and frontend?
 // TODO: Check the default priotiry stuff and see if it makes sense across both FE and BE
 
-export async function getTicketsForUser(createdById: string) {
-  const result = await supabasePool.query(
-    ` SELECT * FROM public.tickets WHERE created_by = $1 ORDER BY created_at DESC `,
-    [createdById],
+// D-03: agents/admins get every ticket, a user only the ones they created.
+// $2 is true for staff, which makes the whole WHERE true for every row. For a user
+// it's false, so only `created_by = $1` decides. Same rule as canViewTicket.
+export async function getVisibleTickets(actor: Actor) {
+  const result = await supabasePool.query<Ticket>(
+    `
+      SELECT *
+      FROM public.tickets
+      WHERE created_by = $1 OR $2::boolean
+      ORDER BY created_at DESC
+    `,
+    [actor.sub, isStaff(actor)],
   );
   return result.rows;
 }
@@ -105,31 +119,19 @@ export async function createTicket(
   });
 }
 
-export async function getTicketById(id: string, createdById: string) {
-  const result = await supabasePool.query(
-    `
-      select *
-      from public.tickets
-      where id = $1 and created_by = $2
-    `,
-    [id, createdById],
-  );
-  return result.rows[0];
-} // FIXME: This technically only gets tickets for the logged in user not all tickets in general
-
-// The signed-in user, from requireAuth (req.user)
-export type Actor = { sub: string; appRole: string | undefined };
-
-function isStaff(actor: Actor) {
-  return actor.appRole === "agent" || actor.appRole === "admin";
+// undefined if it doesn't exist or the actor can't see it (D-29: both are a 404)
+export async function getTicketById(id: string, actor: Actor) {
+  return getVisibleTicket(supabasePool, id, actor);
 }
 
 // D-03 editing rules. `changes` should only hold fields that actually change.
 // Agents/admins can edit any ticket. A user can only edit their own ticket,
 // not once it's closed, and the only status change they can make is closing it.
+// A ticket the actor can't see is "not_found" (D-29), checked first so the
+// other answers never reveal anything about it.
 export type EditDecision =
   | "ok"
-  | "not_owner"
+  | "not_found"
   | "ticket_closed"
   | "status_not_allowed";
 
@@ -138,8 +140,8 @@ export function getEditDecision(
   actor: Actor,
   changes: Partial<Pick<Ticket, EditableTicketField>>,
 ): EditDecision {
+  if (!canViewTicket(ticket, actor)) return "not_found";
   if (isStaff(actor)) return "ok";
-  if (actor.sub !== ticket.created_by) return "not_owner";
   if (ticket.status === "closed") return "ticket_closed";
   if (changes.status !== undefined && changes.status !== "closed") {
     return "status_not_allowed";
@@ -148,10 +150,11 @@ export function getEditDecision(
 }
 
 // D-17: agents/admins can close any ticket; a user can close tickets they created.
-export type CloseDecision = "ok" | "forbidden" | "already_closed";
+// Everyone who can see a ticket can close it, so "can't close" is just "not_found" (D-29).
+export type CloseDecision = "ok" | "not_found" | "already_closed";
 
 export function getCloseDecision(ticket: Ticket, actor: Actor): CloseDecision {
-  if (!isStaff(actor) && actor.sub !== ticket.created_by) return "forbidden";
+  if (!canViewTicket(ticket, actor)) return "not_found";
   if (ticket.status === "closed") return "already_closed";
   return "ok";
 }

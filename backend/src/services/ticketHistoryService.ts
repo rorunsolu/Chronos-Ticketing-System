@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import { supabasePool } from "../db.js";
+import { getVisibleTicket, type Actor } from "./ticketAccess.js";
 import type { Ticket, TicketPriority, TicketStatus } from "./ticketService.js";
 
 // D-19: shape of ticket_history.changed_fields
@@ -75,7 +76,11 @@ export function fieldChange<F extends EditableTicketField>(
   return { [field]: { from, to } } as ChangedFields;
 }
 
-export async function getTicketHistoryByTicketId(ticketId: string) {
+// Returns undefined if the ticket doesn't exist or the actor can't see it (D-29)
+export async function getTicketHistoryByTicketId(ticketId: string, actor: Actor) {
+  const ticket = await getVisibleTicket(supabasePool, ticketId, actor);
+  if (!ticket) return undefined;
+
   const result = await supabasePool.query(
     `
       SELECT *

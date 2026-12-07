@@ -45,8 +45,7 @@ Until now the frontend POSTs to `/history` after each successful mutation (`page
 
 ### D-03 · Ticket visibility per permission level
 
-**Status:** Decided (editing rules implemented 2026-12-02 in `getEditDecision`, used by `PATCH /api/tickets/:id`; visibility not yet implemented)
-The list and detail queries still return only tickets the current user created (see the FIXMEs in `ticketService.ts`).
+**Status:** Decided (editing rules implemented 2026-12-02 in `getEditDecision`; visibility implemented 2026-12-06 in `canViewTicket`, applied to the list, detail, edit, close, comments and history endpoints. See D-29 for the status codes.)
 
 **Decision:**
 
@@ -239,3 +238,138 @@ Types: `ChangedFields` in `ticketHistoryService.ts` and `frontend/src/common/typ
 - **ID plus text for comments:** the ID links to the comment, and the text keeps the history readable if comments become editable or deletable.
 - **`{}` for `created`:** the starting values can be worked out from later edits' `from`.
 - **Old rows left alone:** they're dev data, and rewriting them isn't worth a migration.
+
+### D-20 · Which deadline the SLA column shows
+
+**Status:** Decided 2026-12-06 (not yet implemented)
+Tickets have `response_due_at` and `resolution_due_at`; the dashboard table (`DASHBOARD_REQUIREMENTS.md`) shows one countdown.
+
+**Decision:** show `response_due_at` until `first_responded_at` is set, then `resolution_due_at`. Label which one it is ("Response" / "Resolution").
+
+**Why:** the response deadline is the one at risk first. Once it's met, only the resolution deadline matters. The label makes clear which one is counting down.
+
+### D-21 · "On hold" status and pausing the SLA
+
+**Status:** Decided 2026-12-06
+The reference design has an On hold status that pauses SLA timers. Neither exists. The existing `pending` status raised the same question: if `pending` means "waiting on the customer", should its SLA clock keep running?
+
+**Decision:** no On hold status and no SLA pausing in V1. `pending` is treated like any other active status: its SLA clock keeps running.
+
+**Why:** pausing needs an enum value or a rule for `pending`, pause-tracking columns and changes to `getSlaDeadlines`. That's too much for V1.
+
+### D-22 · SLA bucket thresholds
+
+**Status:** Decided 2026-12-06 (not yet implemented)
+What counts as "Due soon": a fixed time (e.g. under 4 h left) or a share of the policy?
+
+**Decision:** a share of the policy. A ticket is "Due soon" when **under 25%** of its SLA window is left, "Overdue" once the deadline has passed, and "On schedule" otherwise.
+
+**Why:** with a fixed 4 h threshold, any ticket on a policy of 4 h or less would start in "Due soon". A share works the same for every priority.
+
+### D-23 · Who uses the dashboard table
+
+**Status:** Decided 2026-12-06 (not yet implemented)
+For a `user`, the table would just be "my tickets", with no assigning or bulk actions.
+
+**Decision:** the dashboard table is for agents and admins only. Users keep the existing tickets list.
+
+**Why:** the table is built around agent work (SLA buckets, assigning, awaiting reply), none of which helps a `user`.
+
+### D-24 · What Export covers
+
+**Status:** Decided 2026-12-06
+Options were: (a) CSV of the currently filtered rows, (b) CSV of all visible tickets, (c) leave Export out of V1.
+
+**Decision:** (c) leave Export out of V1.
+
+**Why:** it isn't needed yet. It can be added later without changing anything else.
+
+### D-25 · `Dashboard` vs `DashMvp`
+
+**Status:** Decided 2026-12-06 (implemented 2026-12-06: `DashMvp` page, route and sidebar link deleted)
+Both were dashboard layouts on mock data.
+
+**Decision:** keep `pages/Dashboard.tsx` and build the table into it. Delete `pages/DashMvp.tsx` and its route.
+
+**Why:** `Dashboard` already uses shadcn + Tailwind and sits inside the sidebar layout. `DashMvp` uses inline styles throughout, against D-07.
+
+### D-26 · Which stat cards
+
+**Status:** Decided 2026-12-06 (not yet implemented)
+`PLAN.md` Phase 3 listed "open, unassigned, due today, SLA at risk". `DASHBOARD_REQUIREMENTS.md` used SLA-bucket cards.
+
+**Decision:** Overdue / Due soon / On schedule / Resolved this week. `PLAN.md` updated to match.
+
+**Why:** they match the SLA groups, so clicking a card can filter the table. "Unassigned" is already shown on each group header.
+
+### D-27 · Which bucket `closed` tickets go in
+
+**Status:** Decided 2026-12-06 (not yet implemented)
+The buckets are Overdue / Due soon / On schedule / Resolved; `closed` had no bucket of its own.
+
+**Decision:** `resolved` and `closed` tickets both go in the Resolved group, which starts collapsed.
+
+**Why:** their SLA no longer runs, so they shouldn't appear as overdue.
+
+### D-28 · Dashboard counting details
+
+**Status:** Decided 2026-12-06 (not yet implemented)
+Smaller questions about what the dashboard counts.
+
+**Decision:**
+
+- **"N open tickets" in the header** counts every ticket that isn't `resolved` or `closed`, not just `status = 'open'`.
+- **Awaiting reply:** a ticket with no comments counts as awaiting a reply.
+- **Resolved this week:** each ticket counts once (`COUNT(DISTINCT ticket_id)`), and only if it's still `resolved` or `closed` now. The week starts on Monday, in UTC, for V1.
+
+**Why:**
+
+- "Open" in the header means "still needs work", not the single status.
+- Nobody has replied to a ticket with no comments yet.
+- Counting each ticket once, and dropping reopened ones, keeps the number honest. UTC is the database default and is good enough for V1.
+
+### D-29 · 404, not 403, for tickets you can't see
+
+**Status:** Decided 2026-12-06 (implemented 2026-12-06: `canViewTicket` in `ticketAccess.ts`)
+A `user` got `404` from `GET /api/tickets/:id` on someone else's ticket, but `403` from `PATCH` and `close`, which confirmed the ticket exists.
+
+**Decision:** if the caller can't see a ticket (D-03), every ticket endpoint returns **`404`**: detail, `PATCH`, `close`, and comments and history (read and write). `403` is only for tickets the caller *can* see but can't change in that way (e.g. a user setting their own ticket to `in_progress`).
+
+**Why:** one rule ("can't see it → it doesn't exist for you") everywhere, and it doesn't leak which ticket IDs exist.
+
+### D-30 · Comments on closed tickets
+
+**Status:** Decided 2026-12-06
+**Decision:** anyone who can see a ticket can comment on it, in any status, including `closed`. That includes the reporter.
+
+**Why:** a reporter may need to add information after closing, and blocking it isn't worth the extra rule in V1.
+
+### D-31 · Who can assign, and to whom
+
+**Status:** Decided 2026-12-06 (not yet implemented)
+**Decision:** only agents and admins can assign or unassign a ticket, and the assignee must be an agent or admin.
+
+**Why:** assigning is agent work, and a `user` can't work a ticket, so assigning one to them makes no sense.
+
+### D-32 · Reopening goes through its own endpoint
+
+**Status:** Decided 2026-12-06 (not yet implemented)
+Today a staff `PATCH` from `resolved`/`closed` to another status logs `reopened` but doesn't reset the SLA, which skips D-09.
+
+**Decision:** add `POST /api/tickets/:id/reopen` (agents/admins only, from `resolved`/`closed`, goes to `in_progress`, SLA reset per D-09). `PATCH` refuses a status change out of `resolved`/`closed`.
+
+**Why:** one path for reopening means the D-09 SLA reset can't be skipped, and it mirrors `close`.
+
+### D-33 · What counts as the first response
+
+**Status:** Decided 2026-12-06 (not yet implemented)
+**Decision:** `first_responded_at` is set by the first comment from an agent or admin who isn't the ticket's creator. It's set once and never changed.
+
+**Why:** the response SLA measures how long the reporter waits for staff to reply. A status change alone isn't a reply, and an agent commenting on their own ticket isn't responding to anyone.
+
+### D-34 · Admins can't change their own permission level
+
+**Status:** Decided 2026-12-06 (not yet implemented)
+**Decision:** the admin-only permission endpoint (D-06) refuses changes to the caller's own `perm_level`.
+
+**Why:** stops the last admin from demoting themselves and leaving nobody who can manage permissions.

@@ -11,6 +11,7 @@ Developed on **Windows**. Prefer cross-platform commands; use PowerShell syntax 
 - `DECISIONS.md` — design decisions and open questions. Check it before proposing a design; don't reopen a `Decided` entry without a new reason.
 - `CONTEXT.md` — API endpoints, frontend routes, full DB schema, env var names, known issues, unverified assumptions
 - `FILE_STRUCTURE.md` — annotated map of every file and folder
+- `CV_NOTES.md` — raw material for CV bullets about this project (local only, gitignored)
 
 ## Repo layout
 Two separate npm projects, each with its own `package.json`, plus a root `package.json` that only holds the Supabase CLI.
@@ -53,7 +54,7 @@ Rules:
 - Types are currently duplicated in `frontend/src/common/types.ts` and the backend services. Keep both in sync when changing one.
 
 ## Authentication
-- Supabase Auth handles sign-in (`frontend/src/context/AuthContext.tsx`, used via `UserAuth()`). The frontend sends `session.access_token` as a Bearer token.
+- Supabase Auth handles sign-in (`frontend/src/context/AuthContext.tsx`, used via `useAuth()`). The frontend sends `session.access_token` as a Bearer token.
 - The backend's `requireAuth` (`backend/src/middleware/authMw.ts`) verifies the JWT against Supabase's JWKS and sets `req.user.sub` (user ID) and `req.user.appRole` (`perm_level` from `public.users`).
 - Use **the authenticated user's ID from the token**. Never trust a user ID, role or permission level sent in the request body or params for ownership/permission checks.
 - `public.users` rows are created automatically by the `on_auth_user_created` trigger (`handle_new_user`). Don't insert users manually.
@@ -97,6 +98,7 @@ All IDs are UUIDs. `public.users.id` = `auth.users.id`.
 - When you change routes, endpoints, schema or folder layout, update `CONTEXT.md` / `FILE_STRUCTURE.md` to match.
 - When a task depends on an `Open` decision in `DECISIONS.md`, stop and ask me rather than picking one. When I make a decision, record it there (decision + why).
 - When a `PLAN.md` item is finished, tick it off.
+- When we finish something CV-worthy (a `PLAN.md` item, a tricky bug, a security fix, a design decision, a new technique), append an entry to the Log in `CV_NOTES.md`: what, how (tech/technique), why it was hard or the decision behind it, and evidence (numbers, commit, file, `D-xx`). Facts, not polished bullets. Mention in your reply that you added it.
 
 ## Lessons learned
 <!-- Add a line here each time Claude repeats a mistake. -->

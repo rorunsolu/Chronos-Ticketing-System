@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { UserAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { ModeToggle } from "@/components/themeToggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -165,7 +165,7 @@ function StatCard({
 // ---------------------------------------------------------------------------
 
 const Dashboard = () => {
-  const { session } = UserAuth();
+  const { session } = useAuth();
   const [timeRange, setTimeRange] = useState<TimeRange>("7d");
 
   const [now] = useState(() => Date.now());

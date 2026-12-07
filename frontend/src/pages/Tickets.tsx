@@ -1,11 +1,11 @@
-import { UserAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { type Ticket } from "@/common/types";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
 const Tickets = () => {
-  const { session } = UserAuth();
+  const { session } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 

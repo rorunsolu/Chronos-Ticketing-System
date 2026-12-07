@@ -12,13 +12,13 @@ import { Route, Routes } from "react-router-dom";
 import type { FunctionComponent } from "@/common/types";
 import Home from "@/pages/Home";
 import Landing from "@/pages/Landing";
-import { UserAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { Navigate } from "react-router-dom";
 import Ticket from "./pages/Ticket";
 import Dashboard from "./pages/Dashboard";
 
 const App = (): FunctionComponent => {
-  const { session } = UserAuth();
+  const { session } = useAuth();
 
   return (
     <ThemeProvider

@@ -1,5 +1,5 @@
 import { Navigate } from "react-router-dom";
-import { UserAuth } from "@/context/AuthContext"; // FIXME: IDK
+import { useAuth } from "@/context/AuthContext"; // FIXME: IDK
 import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import type { ReactNode } from "react";
@@ -9,7 +9,7 @@ export default function AuthenticatedLayout({
 }: {
   children: ReactNode;
 }) {
-  const { session } = UserAuth();
+  const { session } = useAuth();
   if (!session) return <Navigate to="/landing" />;
 
   return (

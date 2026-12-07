@@ -77,11 +77,11 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
 
 export default AuthContextProviderV2;
 
-export const UserAuth = () => {
+export const useAuth = () => {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("UserAuth must be used within AuthContextProviderV2");
+    throw new Error("useAuth must be used within AuthContextProviderV2");
   }
 
   return context;

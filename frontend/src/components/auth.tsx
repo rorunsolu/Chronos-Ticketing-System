@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/supabaseClient";
 import { useNavigate } from "react-router-dom";
-import { UserAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import type { JwtPayload } from "@supabase/supabase-js";
 
 export default function Auth({ authType }: { authType: string }) {
@@ -24,7 +24,7 @@ export default function Auth({ authType }: { authType: string }) {
   const [, setError] = useState<string | null>(null);
 
   const navigate = useNavigate();
-  const { signUpUser, signInUser, signOut } = UserAuth();
+  const { signUpUser, signInUser, signOut } = useAuth();
 
   const handleLogin = async (event: any) => {
     event.preventDefault();

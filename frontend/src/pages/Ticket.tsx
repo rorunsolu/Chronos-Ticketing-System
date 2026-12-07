@@ -1,4 +1,4 @@
-import { UserAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -34,7 +34,7 @@ import { useState, useEffect } from "react";
 const Ticket = () => {
   const queryClient = useQueryClient();
 
-  const { session } = UserAuth();
+  const { session } = useAuth();
   const { id } = useParams<Pick<TicketType, "id">>();
   const navigate = useNavigate();
 

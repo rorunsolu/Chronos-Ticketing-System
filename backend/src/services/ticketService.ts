@@ -1,15 +1,17 @@
 import { supabasePool, withTransaction } from "../db.js";
 import {
   canViewTicket,
-  getVisibleTicket,
   isStaff,
+  isStaffLevel,
   type Actor,
 } from "./ticketAccess.js";
 import {
+  assignmentChange,
   createTicketHistoryEntry,
   fieldChange,
   getActionTypeForChange,
   type EditableTicketField,
+  type UserRef,
 } from "./ticketHistoryService.js";
 
 const EDITABLE_FIELDS: EditableTicketField[] = [
@@ -49,19 +51,26 @@ export type TicketStatus =
 
 export type TicketPriority = "low" | "medium" | "high" | "urgent";
 
+// What the read endpoints return: the ticket row plus the assignee's name,
+// so the UI doesn't need a users lookup. null when unassigned (or the assignee has no name).
+export type TicketWithAssignee = Ticket & { assignee_name: string | null };
+
 // TODO: Unified type file across backlend and frontend?
 // TODO: Check the default priotiry stuff and see if it makes sense across both FE and BE
 
 // D-03: agents/admins get every ticket, a user only the ones they created.
 // $2 is true for staff, which makes the whole WHERE true for every row. For a user
 // it's false, so only `created_by = $1` decides. Same rule as canViewTicket.
+// LEFT JOIN keeps unassigned tickets (assigned_to NULL matches no user, so
+// assignee_name comes back NULL); a plain JOIN would drop them.
 export async function getVisibleTickets(actor: Actor) {
-  const result = await supabasePool.query<Ticket>(
+  const result = await supabasePool.query<TicketWithAssignee>(
     `
-      SELECT *
-      FROM public.tickets
-      WHERE created_by = $1 OR $2::boolean
-      ORDER BY created_at DESC
+      SELECT t.*, a.name AS assignee_name
+      FROM public.tickets t
+      LEFT JOIN public.users a ON a.id = t.assigned_to
+      WHERE t.created_by = $1 OR $2::boolean
+      ORDER BY t.created_at DESC
     `,
     [actor.sub, isStaff(actor)],
   );
@@ -120,8 +129,21 @@ export async function createTicket(
 }
 
 // undefined if it doesn't exist or the actor can't see it (D-29: both are a 404)
-export async function getTicketById(id: string, actor: Actor) {
-  return getVisibleTicket(supabasePool, id, actor);
+export async function getTicketById(
+  id: string,
+  actor: Actor,
+): Promise<TicketWithAssignee | undefined> {
+  const result = await supabasePool.query<TicketWithAssignee>(
+    `
+      SELECT t.*, a.name AS assignee_name
+      FROM public.tickets t
+      LEFT JOIN public.users a ON a.id = t.assigned_to
+      WHERE t.id = $1
+    `,
+    [id],
+  );
+  const ticket = result.rows[0];
+  return ticket && canViewTicket(ticket, actor) ? ticket : undefined;
 }
 
 // D-03 editing rules. `changes` should only hold fields that actually change.
@@ -156,6 +178,31 @@ export type CloseDecision = "ok" | "not_found" | "already_closed";
 export function getCloseDecision(ticket: Ticket, actor: Actor): CloseDecision {
   if (!canViewTicket(ticket, actor)) return "not_found";
   if (ticket.status === "closed") return "already_closed";
+  return "ok";
+}
+
+// D-31: only agents/admins can assign or unassign, and the assignee must be an
+// agent/admin. Order matters: visibility first (D-29), then the caller, then the
+// assignee, so a refusal never reveals more than the caller is allowed to know.
+// Staff can assign closed tickets too, like any other staff edit (D-35).
+export type AssignDecision =
+  | "ok"
+  | "not_found"
+  | "forbidden"
+  | "invalid_assignee";
+
+// `assignee`: null = unassign, "missing" = the given ID matched no user
+export function getAssignDecision(
+  ticket: Ticket,
+  actor: Actor,
+  assignee: { perm_level: string } | null | "missing",
+): AssignDecision {
+  if (!canViewTicket(ticket, actor)) return "not_found";
+  if (!isStaff(actor)) return "forbidden";
+  if (assignee === null) return "ok";
+  if (assignee === "missing" || !isStaffLevel(assignee.perm_level)) {
+    return "invalid_assignee";
+  }
   return "ok";
 }
 
@@ -336,5 +383,89 @@ export async function closeTicket(
     });
 
     return { ok: true, ticket: updated.rows[0]! }; // row is locked, so the UPDATE always returns it
+  });
+}
+
+export type AssignTicketResult =
+  | { ok: true; ticket: TicketWithAssignee }
+  | { ok: false; reason: Exclude<AssignDecision, "ok"> };
+
+// Sets or clears the assignee and logs one history entry, in one transaction
+// (D-02, D-19, D-31). `assigneeId` null = unassign.
+export async function assignTicket(
+  id: string,
+  actor: Actor,
+  assigneeId: string | null,
+): Promise<AssignTicketResult> {
+  return withTransaction(async (client) => {
+    // Loads the ticket with its current assignee's name (the history `from`).
+    // `FOR UPDATE OF t` locks only the ticket row: Postgres refuses a plain
+    // FOR UPDATE here because it can't lock the "missing" side of a LEFT JOIN
+    // (an unassigned ticket has no users row to lock).
+    const existing = await client.query<TicketWithAssignee>(
+      `
+        SELECT t.*, a.name AS assignee_name
+        FROM public.tickets t
+        LEFT JOIN public.users a ON a.id = t.assigned_to
+        WHERE t.id = $1
+        FOR UPDATE OF t
+      `,
+      [id],
+    );
+    const before = existing.rows[0];
+    if (!before) return { ok: false, reason: "not_found" };
+
+    let assignee: { id: string; name: string | null; perm_level: string } | null =
+      null;
+    if (assigneeId !== null) {
+      const found = await client.query<{
+        id: string;
+        name: string | null;
+        perm_level: string;
+      }>(
+        `
+          SELECT id, name, perm_level
+          FROM public.users
+          WHERE id = $1
+        `,
+        [assigneeId],
+      );
+      assignee = found.rows[0] ?? null;
+    }
+
+    const decision = getAssignDecision(
+      before,
+      actor,
+      assigneeId === null ? null : (assignee ?? "missing"),
+    );
+    if (decision !== "ok") return { ok: false, reason: decision };
+
+    // Same assignee as now: nothing to save or log
+    if (assigneeId === before.assigned_to) return { ok: true, ticket: before };
+
+    const updated = await client.query<Ticket>(
+      `
+        UPDATE public.tickets
+        SET assigned_to = $1, updated_at = NOW()
+        WHERE id = $2
+        RETURNING *
+      `,
+      [assigneeId, id],
+    );
+
+    // Names are snapshotted like actor_name (D-16), so history shows who was
+    // assigned at the time. NOT NULL isn't enforced on users.name, hence 'Unknown'.
+    const from: UserRef | null = before.assigned_to
+      ? { id: before.assigned_to, name: before.assignee_name ?? "Unknown" }
+      : null;
+    const to: UserRef | null = assignee
+      ? { id: assignee.id, name: assignee.name ?? "Unknown" }
+      : null;
+    await createTicketHistoryEntry(client, id, actor.sub, assignmentChange(from, to));
+
+    return {
+      ok: true,
+      ticket: { ...updated.rows[0]!, assignee_name: assignee?.name ?? null }, // row is locked, so the UPDATE always returns it
+    };
   });
 }

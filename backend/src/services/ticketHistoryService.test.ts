@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { getActionTypeForChange } from "./ticketHistoryService.js";
+import {
+  assignmentChange,
+  getActionTypeForChange,
+} from "./ticketHistoryService.js";
 
 // D-04: one history entry per changed field, with the most specific action type.
 
@@ -40,4 +43,23 @@ describe("getActionTypeForChange", () => {
       expect(getActionTypeForChange(field, "old", "new")).toBe("updated");
     },
   );
+});
+
+// D-19/D-31: one entry per assignment change, `{ assigned_to: { from, to } }`
+describe("assignmentChange", () => {
+  const alice = { id: "alice-id", name: "Alice" };
+  const bob = { id: "bob-id", name: "Bob" };
+
+  it.each([
+    // [from, to, expected action type]
+    [null, alice, "assigned"],
+    // Reassigning is one `assigned` entry, not an unassign + assign pair
+    [alice, bob, "assigned"],
+    [alice, null, "unassigned"],
+  ] as const)("%o → %o logs %s", (from, to, expected) => {
+    expect(assignmentChange(from, to)).toEqual({
+      actionType: expected,
+      changedFields: { assigned_to: { from, to } },
+    });
+  });
 });

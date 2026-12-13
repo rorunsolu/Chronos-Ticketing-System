@@ -7,8 +7,13 @@ import type { Ticket } from "./ticketService.js";
 // The signed-in user, from requireAuth (req.user)
 export type Actor = { sub: string; appRole: string | undefined };
 
+// Takes a perm_level so it also works for users other than the caller (e.g. an assignee)
+export function isStaffLevel(permLevel: string | undefined) {
+  return permLevel === "agent" || permLevel === "admin";
+}
+
 export function isStaff(actor: Actor) {
-  return actor.appRole === "agent" || actor.appRole === "admin";
+  return isStaffLevel(actor.appRole);
 }
 
 // D-03: agents and admins see every ticket; a user sees only tickets they created.

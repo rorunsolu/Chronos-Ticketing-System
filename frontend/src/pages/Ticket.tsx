@@ -15,11 +15,12 @@ import {
   // Renamed: the page component below is also called Ticket, and the clash
   // made App.tsx's default import resolve to the type (TS1485)
   type Ticket as TicketType,
+  type AssignableUser,
   type PermLevel,
   type TicketComment,
   type TicketHistoryEntry,
 } from "@/common/types";
-import { getSelectableStatuses } from "@/common/ticketRules";
+import { getSelectableStatuses, isStaff } from "@/common/ticketRules";
 import { formatDateTime } from "@/common/utilities";
 import { describeAction, describeChanges } from "@/common/historyFormat";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -177,6 +178,40 @@ const Ticket = () => {
     return response.json();
   };
 
+  // Staff only (D-31): the options for the "Assigned to" picker
+  const fetchAssignableUsers = async (): Promise<AssignableUser[]> => {
+    const response = await fetch("/api/users/assignable", {
+      headers: {
+        Authorization: `Bearer ${session?.access_token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to fetch assignable users");
+    }
+
+    return response.json();
+  };
+
+  // assigneeId null = unassign. Saves straight away, like "Close ticket" (D-35)
+  const assignTicket = async (assigneeId: string | null) => {
+    const response = await fetch(`/api/tickets/${id}/assign`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${session?.access_token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ assigneeId }),
+    });
+
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.message ?? "Failed to assign ticket");
+    }
+
+    return response.json();
+  };
+
   // Flow
 
   // 1. User triggers a mutation
@@ -207,6 +242,14 @@ const Ticket = () => {
 
   const closeMutation = useMutation({
     mutationFn: closeTicket,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
+      queryClient.invalidateQueries({ queryKey: ["ticketHistory", id] });
+    },
+  });
+
+  const assignMutation = useMutation({
+    mutationFn: assignTicket,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
       queryClient.invalidateQueries({ queryKey: ["ticketHistory", id] });
@@ -259,6 +302,14 @@ const Ticket = () => {
     enabled: !!session?.access_token,
   });
 
+  const canAssign = isStaff(profile?.perm_level);
+
+  const { data: assignableUsers } = useQuery({
+    queryKey: ["assignableUsers"],
+    queryFn: fetchAssignableUsers,
+    enabled: !!session?.access_token && canAssign,
+  });
+
   useEffect(() => {
     if (ticketInfo) {
       setTitle(ticketInfo.title);
@@ -284,6 +335,23 @@ const Ticket = () => {
     description === ticketInfo.description &&
     priority === ticketInfo.priority &&
     status === ticketInfo.status;
+
+  // `items` lets the trigger show a name instead of the raw UUID. The current
+  // assignee is added if they're no longer an agent/admin, so it still shows a name.
+  const UNASSIGNED = "unassigned";
+  const assigneeOptions = [
+    { value: UNASSIGNED, label: "Unassigned" },
+    ...(assignableUsers ?? []).map((u) => ({ value: u.id, label: u.name })),
+  ];
+  if (
+    ticketInfo.assigned_to &&
+    !assigneeOptions.some((o) => o.value === ticketInfo.assigned_to)
+  ) {
+    assigneeOptions.push({
+      value: ticketInfo.assigned_to,
+      label: ticketInfo.assignee_name ?? "Unknown",
+    });
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -355,6 +423,46 @@ const Ticket = () => {
                   ))}
                 </SelectContent>
               </Select>
+            </Field>
+
+            <Field>
+              <FieldLabel>Assigned to</FieldLabel>
+              {canAssign ? (
+                <Select
+                  items={assigneeOptions}
+                  value={ticketInfo.assigned_to ?? UNASSIGNED}
+                  onValueChange={(v) =>
+                    v && assignMutation.mutate(v === UNASSIGNED ? null : v)
+                  }
+                  disabled={assignMutation.isPending}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select assignee" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {assigneeOptions.map((option) => (
+                      <SelectItem
+                        key={option.value}
+                        value={option.value}
+                      >
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                // Users can see who's working their ticket but not change it (D-31)
+                <p className="text-sm">
+                  {ticketInfo.assigned_to
+                    ? (ticketInfo.assignee_name ?? "Unknown")
+                    : "Unassigned"}
+                </p>
+              )}
+              {assignMutation.error && (
+                <p className="text-sm text-destructive">
+                  {assignMutation.error.message}
+                </p>
+              )}
             </Field>
 
             <div className="flex justify-end mt-2">

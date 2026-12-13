@@ -11,7 +11,7 @@ export const STATUS_OPTIONS: { value: TicketStatus; label: string }[] = [
   { value: "closed", label: "Closed" },
 ];
 
-function isStaff(permLevel: PermLevel | undefined) {
+export function isStaff(permLevel: PermLevel | undefined) {
   return permLevel === "agent" || permLevel === "admin";
 }
 

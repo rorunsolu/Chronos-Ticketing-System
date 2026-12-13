@@ -15,6 +15,7 @@ import {
 
 import { useAuth } from "@/context/AuthContext";
 import { ModeToggle } from "@/components/themeToggle";
+import NewTicketDialog from "@/components/NewTicketDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -266,11 +267,14 @@ const Dashboard = () => {
             ))}
           </ToggleGroup>
 
-          {/* TODO: hook up to ticket creation flow */}
-          <Button className="bg-emerald-500 text-black hover:bg-emerald-400">
-            <Plus />
-            New Ticket
-          </Button>
+          <NewTicketDialog
+            trigger={
+              <Button className="bg-emerald-500 text-black hover:bg-emerald-400">
+                <Plus />
+                New Ticket
+              </Button>
+            }
+          />
         </div>
 
         {/* Stat cards */}

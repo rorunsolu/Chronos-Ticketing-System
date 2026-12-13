@@ -43,7 +43,7 @@ The table is **Phase 3** work. Parts of it depend on Phase 2 work or overlap wit
 | **Table** | Grouped by SLA bucket, collapsible groups, row selection | `Table`, `Checkbox` |
 | **Footer** | "Showing X of Y tickets" | Text |
 
-New ticket links to the existing create-ticket page (react-router, **D-18**).
+New ticket opens the `NewTicketDialog` (`Dialog`) to create a ticket without leaving the dashboard (**D-36**).
 
 **Components:** everything above is already in `components/ui/`. The reference design's faceted filter uses `Popover` + `Command`, and its Awaiting reply control is a `Switch`. None of the three is installed, and `Command` adds the `cmdk` dependency. Use `DropdownMenu` and `Toggle` unless we agree to add them.
 
@@ -156,7 +156,7 @@ All schema changes go through Supabase CLI migrations (**D-12**). Once D-08 has 
 - `pages/Dashboard.tsx` (currently mock data): build the table into it. `DashMvp` has been deleted (**D-25**).
 - shadcn + Tailwind for styling; no Mantine (**D-07**).
 - `formatDateTime` in `common/utilities.ts` for absolute dates. Relative times ("46m ago") need a small helper if none exists.
-- The existing create-ticket page for **New ticket**.
+- `components/NewTicketDialog.tsx` for **New ticket** (**D-36**).
 
 ---
 

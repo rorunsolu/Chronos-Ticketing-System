@@ -3,13 +3,11 @@ import AuthenticatedLayout from "@/components/AuthenticatedLayout";
 import { ThemeProvider } from "@/components/theme-provider";
 import "@/index.css";
 import Account from "@/pages/Account";
-//import Page from "@/app/dashboard/page";
 import LoginPage from "@/pages/LoginPage";
 import SignupPage from "@/pages/SignupPage";
 import Tickets from "@/pages/Tickets";
 import { Route, Routes } from "react-router-dom";
 import type { FunctionComponent } from "@/common/types";
-import Home from "@/pages/Home";
 import Landing from "@/pages/Landing";
 import { useAuth } from "@/context/AuthContext";
 import { Navigate } from "react-router-dom";
@@ -25,6 +23,29 @@ const App = (): FunctionComponent => {
       storageKey="vite-ui-theme"
     >
       <Routes>
+        <Route
+          path="/"
+          element={
+            <Navigate
+              to={session ? "/dashboard" : "/landing"}
+              replace
+            />
+          }
+        />
+
+        <Route
+          path="/dashboard"
+          element={
+            session ? (
+              <AuthenticatedLayout>
+                <Dashboard />
+              </AuthenticatedLayout>
+            ) : (
+              <Navigate to="/landing" />
+            )
+          }
+        />
+
         <Route
           path="/landing"
           element={<Landing />}
@@ -44,32 +65,6 @@ const App = (): FunctionComponent => {
             session ? (
               <AuthenticatedLayout>
                 <Ticket />
-              </AuthenticatedLayout>
-            ) : (
-              <Navigate to="/landing" />
-            )
-          }
-        />
-
-        <Route
-          path="/"
-          element={
-            session ? (
-              <AuthenticatedLayout>
-                <Home />
-              </AuthenticatedLayout>
-            ) : (
-              <Navigate to="/landing" />
-            )
-          }
-        />
-
-        <Route
-          path="/dashboard"
-          element={
-            session ? (
-              <AuthenticatedLayout>
-                <Dashboard />
               </AuthenticatedLayout>
             ) : (
               <Navigate to="/landing" />

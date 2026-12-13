@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getAssignDecision,
   getCloseDecision,
   getEditDecision,
   getSlaDeadlines,
@@ -77,6 +78,38 @@ describe("getEditDecision", () => {
     (appRole, sub, status, changes, expected) => {
       const ticket = makeTicket({ status: status as TicketStatus });
       expect(getEditDecision(ticket, { sub, appRole }, changes)).toBe(expected);
+    },
+  );
+});
+
+// D-31: only agents/admins assign, and only to agents/admins. Someone else's
+// ticket is "not_found" for a user (D-29), checked before anything else.
+describe("getAssignDecision", () => {
+  const agent = { perm_level: "agent" };
+  const admin = { perm_level: "admin" };
+  const user = { perm_level: "user" };
+
+  it.each([
+    // [caller level, caller, ticket status, assignee, expected]
+    ["agent", OTHER_USER_ID, "open", agent, "ok"],
+    ["admin", OTHER_USER_ID, "in_progress", admin, "ok"],
+    ["agent", OTHER_USER_ID, "open", null, "ok"], // unassign
+    ["agent", OTHER_USER_ID, "closed", agent, "ok"], // D-35: staff can assign closed tickets
+    ["agent", OTHER_USER_ID, "open", user, "invalid_assignee"],
+    ["admin", OTHER_USER_ID, "open", "missing", "invalid_assignee"],
+    // A user can see their own ticket but can't assign it, not even to staff
+    ["user", OWNER_ID, "open", agent, "forbidden"],
+    ["user", OWNER_ID, "open", null, "forbidden"],
+    // Visibility first: a stranger can't learn anything about the assignee check
+    ["user", OTHER_USER_ID, "open", user, "not_found"],
+    ["user", OTHER_USER_ID, "open", agent, "not_found"],
+  ] as const)(
+    "%s (%s) on a %s ticket assigning %o → %s",
+    (appRole, sub, status, assignee, expected) => {
+      const ticket = makeTicket({ status: status as TicketStatus });
+      expect(getAssignDecision(ticket, { sub, appRole }, assignee)).toBe(
+        expected,
+      );
     },
   );
 });

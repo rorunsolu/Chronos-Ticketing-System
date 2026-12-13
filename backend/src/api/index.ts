@@ -5,6 +5,7 @@ import ticketRoutes from "../routes/ticketRoutes.js";
 import protectedRoutes from "../routes/protected.js";
 import ticketCommentRoutes from "../routes/ticketCommentRoutes.js";
 import ticketHistoryRoutes from "../routes/ticketHistoryRoutes.js";
+import userRoutes from "../routes/userRoutes.js";
 
 const app = express();
 const PORT = 8000;
@@ -30,6 +31,7 @@ app.use("/api/protected", protectedRoutes);
 app.use("/api/tickets", ticketRoutes);
 app.use("/api/tickets", ticketCommentRoutes);
 app.use("/api/tickets", ticketHistoryRoutes);
+app.use("/api/users", userRoutes);
 
 // Vercel sets VERCEL=1 and calls the exported app itself; locally we listen on 8000
 if (!process.env.VERCEL) {

@@ -22,6 +22,15 @@ Tick each box as it passes. If one fails, note what happened under **Notes** at 
 - [ Y] The new ticket has `response_due_at` and `resolution_due_at` set (Supabase)
 - [Y ] Its history shows a **created the ticket** entry
 
+### 2a. New ticket dialog (`/dashboard`, D-36)
+
+- [ ] **New Ticket** opens the dialog; the X, **Cancel** and Esc close it and clear the fields
+- [ ] **Create ticket** stays disabled until Title and Description are filled (spaces only don't count)
+- [ ] Creating a ticket closes the dialog and it appears in `/tickets`
+- [ ] As a `user`: no Assignee field
+- [ ] As an `agent`/`admin`: Assignee lists agents and admins. Picking one creates the ticket assigned to them, and its history shows **created** then **assigned**
+- [ ] Stop the backend and submit: an error shows in the dialog and it stays open
+
 ## 3. View a ticket (`/ticket/:id`)
 
 - [Y ] Clicking a ticket in the list opens its detail page

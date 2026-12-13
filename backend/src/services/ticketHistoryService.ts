@@ -76,6 +76,18 @@ export function fieldChange<F extends EditableTicketField>(
   return { [field]: { from, to } } as ChangedFields;
 }
 
+// D-19/D-31: an assignment change is one entry. Reassigning A → B logs `assigned`
+// with both sides; only moving to nobody logs `unassigned`.
+export function assignmentChange(
+  from: UserRef | null,
+  to: UserRef | null,
+): { actionType: ticketHistoryAction; changedFields: ChangedFields } {
+  return {
+    actionType: to === null ? "unassigned" : "assigned",
+    changedFields: { assigned_to: { from, to } },
+  };
+}
+
 // Returns undefined if the ticket doesn't exist or the actor can't see it (D-29)
 export async function getTicketHistoryByTicketId(ticketId: string, actor: Actor) {
   const ticket = await getVisibleTicket(supabasePool, ticketId, actor);

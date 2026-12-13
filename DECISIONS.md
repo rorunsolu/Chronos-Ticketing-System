@@ -346,7 +346,7 @@ A `user` got `404` from `GET /api/tickets/:id` on someone else's ticket, but `40
 
 ### D-31 · Who can assign, and to whom
 
-**Status:** Decided 2026-12-06 (not yet implemented)
+**Status:** Decided 2026-12-06, implemented 2026-12-13 (`getAssignDecision`, see D-35)
 **Decision:** only agents and admins can assign or unassign a ticket, and the assignee must be an agent or admin.
 
 **Why:** assigning is agent work, and a `user` can't work a ticket, so assigning one to them makes no sense.
@@ -373,3 +373,28 @@ Today a staff `PATCH` from `resolved`/`closed` to another status logs `reopened`
 **Decision:** the admin-only permission endpoint (D-06) refuses changes to the caller's own `perm_level`.
 
 **Why:** stops the last admin from demoting themselves and leaving nobody who can manage permissions.
+
+### D-35 · How assigning works
+
+**Status:** Decided 2026-12-13
+**Decision:**
+- Assigning uses its own endpoint, `POST /api/tickets/:id/assign` with `{ assigneeId: string | null }`, not a field on `PATCH`.
+- The "Assigned to" picker on the ticket page saves as soon as you pick, like "Close ticket". It isn't part of the Update button.
+- Staff can assign and unassign in any status, including `closed`.
+
+**Why:**
+- Endpoint: it matches `close` and `reopen` (D-32), and keeps `PATCH` and its `user` edit rules (D-03) unchanged. An assignee also needs its own DB lookup to validate.
+- Saving on pick: putting it under Update would send two requests that aren't atomic.
+- Any status: staff can already edit any field on any ticket (D-03).
+
+### D-36 · New ticket opens a dialog; assigning on create uses two calls
+
+**Status:** Decided 2026-12-13
+**Decision:**
+- **New ticket** on the dashboard opens a dialog (`components/NewTicketDialog.tsx`) instead of linking to a create-ticket page.
+- Fields: Title, Description, Priority, and Assignee (agents/admins only). Requester is always the signed-in user. Company and Channel are left out (no such columns, see `DASHBOARD_REQUIREMENTS.md` §1).
+- An assignee picked in the dialog is set with two requests: `POST /api/tickets`, then `POST /api/tickets/:id/assign`. `POST /api/tickets` is unchanged.
+
+**Why:**
+- Two calls reuse the assign endpoint's permission checks and its `assigned` history entry (D-35) without changing the create endpoint.
+- Trade-off: it isn't atomic. If the assign call fails, the ticket exists unassigned. The dialog stays open, says so, and offers **Open ticket** instead of a retry, so a retry can't create a duplicate.

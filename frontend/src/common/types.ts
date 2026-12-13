@@ -65,6 +65,8 @@ export type Ticket = {
   priority: TicketPriority;
 
   assigned_to: string | null;
+  // Joined from users by GET /api/tickets(/:id); null when unassigned or the assignee has no name
+  assignee_name: string | null;
 
   created_by: string;
   created_at: string;
@@ -87,6 +89,9 @@ export type TicketStatus =
 export type TicketPriority = "low" | "medium" | "high" | "urgent";
 
 export type PermLevel = "user" | "agent" | "admin";
+
+// GET /api/users/assignable: agents and admins a ticket can be assigned to (D-31)
+export type AssignableUser = { id: string; name: string };
 
 export type TicketComment = {
   id: string;

@@ -5,9 +5,9 @@ What's in scope, in rough order. Claude should only build work in the **current 
 Status key: `[x]` done · `[~]` partly done · `[ ]` not started
 Phase order is a suggestion — reorder freely.
 
-**Current phase: 2 — Roles & agent workflow** (started 2026-12-06). Built in slices: visibility (done) → assign → reopen → first response → admin permission endpoint. The dashboard layout (Phase 3) is already merged into `Backend-Core`.
+**Current phase: 2 — Roles & agent workflow** (started 2026-12-06). Built in slices: visibility (done) → assign (done) → reopen → first response → admin permission endpoint. The dashboard layout (Phase 3) is already merged into `Backend-Core`.
 
-_Last updated: 2026-12-07_
+_Last updated: 2026-12-13_
 
 ---
 
@@ -51,7 +51,7 @@ _Last updated: 2026-12-07_
   - [x] Let agents/admins see all tickets in `GET /api/tickets` and `GET /api/tickets/:id`; comments and history check visibility too
   - [x] Ticket page: only show the status options the current user can set (a `user` sees their current status + "Closed")
   - [x] `404` instead of `403` for tickets the caller can't see, on every ticket endpoint (**D-29**)
-- [ ] Assign / unassign tickets (Assigned to): agents/admins only, assignee must be agent/admin (**D-31**)
+- [x] Assign / unassign tickets (Assigned to): agents/admins only, assignee must be agent/admin (**D-31**, **D-35**). Not yet tested against the real DB while signed in
 - [ ] Reopen tickets: `POST /api/tickets/:id/reopen`, agents/admins only, from `resolved`/`closed`, goes to `in_progress`, SLA recalculated from the time of reopening; `PATCH` refuses status changes out of `resolved`/`closed` (**D-09**, **D-32**)
 - [ ] Track `first_responded_at`: first comment by an agent/admin who isn't the creator (**D-33**)
 - [ ] Admin-only endpoint + UI to change a user's permission level; admins can't change their own (**D-06**, **D-34**)
@@ -109,4 +109,6 @@ Free-form thinking that hasn't become a task yet goes here.
 
 - Login and sign up buttons still appear when logged in
 - Need to change the UI for the sidebar, probably a whole new different one. Look for a new already made component
--
+- Sidebar takes 500 years to load on prod
+- Sidebar fails to fetch profile on prod
+- Need to check if the backend vercel project has the corret env vars

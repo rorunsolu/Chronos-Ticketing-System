@@ -33,8 +33,9 @@ Raw SQL is deliberate: I'm using it to get better at SQL. Don't suggest an ORM o
 | Frontend lint | `cd frontend; npm run lint` |
 | Backend type check | `cd backend; npx tsc --noEmit` |
 | Storybook | `cd frontend; npm run storybook` |
+| Storybook tests | `cd frontend; npx vitest run --project storybook` (headless Chromium via Playwright; one-time setup: `npx playwright install chromium`) |
 | Backend tests | `cd backend; npm test` (Vitest, single run) · `npm run test:watch` (reruns on save) |
-| Frontend tests | None yet. Vitest is installed but has no npm script. |
+| Frontend tests | `cd frontend; npm test` (Vitest `unit` project, jsdom, `src/**/*.test.{ts,tsx}`) · `npm run test:watch` |
 | New migration | `cd backend; npx supabase migration new <name>` |
 
 ## Architecture

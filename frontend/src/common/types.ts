@@ -79,6 +79,17 @@ export type Ticket = {
   resolution_due_at: string | null;
 };
 
+// One row of GET /api/tickets (dashboard table). Keep in sync with TicketListRow in ticketService.ts.
+export type TicketListRow = Ticket & {
+  requester_name: string | null;
+  // SLA window lengths from the ticket's policy; null if it has no policy
+  first_response_minutes: number | null;
+  resolution_minutes: number | null;
+  // Latest comment; null when there are no comments
+  last_comment_at: string | null;
+  last_comment_perm_level: PermLevel | null;
+};
+
 export type TicketStatus =
   | "open"
   | "in_progress"

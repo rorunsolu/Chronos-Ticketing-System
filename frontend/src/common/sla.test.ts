@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compareBySla,
+  countBySlaState,
   formatSlaDuration,
   getSlaInfo,
   type SlaInput,
@@ -95,6 +96,30 @@ describe("compareBySla", () => {
       compareBySla,
     );
     expect(sorted).toEqual([overdue, soon, later, noDeadline, resolved]);
+  });
+});
+
+describe("countBySlaState", () => {
+  it.each([
+    // [case, tickets, expected counts]
+    ["no tickets", [], { overdue: 0, due_soon: 0, on_schedule: 0, resolved: 0 }],
+    [
+      "one of each, closed counts as resolved (D-27)",
+      [
+        ticket({ response_due_at: at(-5) }),
+        ticket({ response_due_at: at(10) }),
+        ticket({ response_due_at: at(100) }),
+        ticket({ status: "closed" }),
+      ],
+      { overdue: 1, due_soon: 1, on_schedule: 1, resolved: 1 },
+    ],
+    [
+      "no deadline counts as on schedule",
+      [ticket({ response_due_at: null }), ticket({ response_due_at: at(-1) })],
+      { overdue: 1, due_soon: 0, on_schedule: 1, resolved: 0 },
+    ],
+  ] as const)("%s", (_case, tickets, expected) => {
+    expect(countBySlaState([...tickets], NOW)).toEqual(expected);
   });
 });
 

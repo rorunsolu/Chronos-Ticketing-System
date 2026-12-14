@@ -8,6 +8,7 @@ import { isStaff } from "@/common/ticketRules";
 import { useAuth } from "@/context/AuthContext";
 import { ModeToggle } from "@/components/themeToggle";
 import NewTicketDialog from "@/components/NewTicketDialog";
+import SlaHealth from "@/components/SlaHealth";
 import TicketTable from "@/components/TicketTable";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,7 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
 // Agent dashboard: the "Help Desk" ticket table (DASHBOARD_REQUIREMENTS.md, D-25).
-// SLA health bar, stat cards, tabs and filters are later slices.
+// SLA health bar + stat cards (SlaHealth) sit above the table.
 
 const Dashboard = () => {
   const { session } = useAuth();
@@ -93,9 +94,12 @@ const Dashboard = () => {
     content = <p className="text-destructive">Error loading tickets.</p>;
   } else {
     content = (
-      <Card className="gap-0 p-0">
-        <TicketTable tickets={tickets} />
-      </Card>
+      <>
+        <SlaHealth tickets={tickets} />
+        <Card className="gap-0 p-0">
+          <TicketTable tickets={tickets} />
+        </Card>
+      </>
     );
   }
 

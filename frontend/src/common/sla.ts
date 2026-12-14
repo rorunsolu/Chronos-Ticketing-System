@@ -116,6 +116,21 @@ export function getSlaInfo(ticket: SlaInput, now: number): SlaInfo {
   return { state, target, dueAt, msLeft, fractionUsed };
 }
 
+// How many tickets are in each SLA state right now (health bar / stat cards, D-26).
+export function countBySlaState(
+  tickets: SlaInput[],
+  now: number,
+): Record<SlaState, number> {
+  const counts: Record<SlaState, number> = {
+    overdue: 0,
+    due_soon: 0,
+    on_schedule: 0,
+    resolved: 0,
+  };
+  for (const ticket of tickets) counts[getSlaInfo(ticket, now).state] += 1;
+  return counts;
+}
+
 // Sort order for the table: active tickets by their active deadline, soonest
 // (or most overdue) first, then tickets with no deadline, then resolved/closed.
 // Ordering by deadline is the same as ordering by time left, so this needs no clock.

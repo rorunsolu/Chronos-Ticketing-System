@@ -62,8 +62,9 @@ Spec: `DASHBOARD_REQUIREMENTS.md` (decisions D-20 to D-28).
 
 - [~] Dashboard layout. Mock chart and stat cards replaced by the Help Desk header + ticket table (2026-12-13). `DashMvp` page, route and sidebar link deleted 2026-12-06 (**D-25**)
 - [~] Ticket table view with real data (TanStack Table), for agents/admins only (**D-23**). Done (2026-12-13): list query with requester, SLA policy durations and latest comment; every column, read-only; live SLA countdown (`sla.ts`, `useNow`). Still to do: grouping by SLA bucket, then the remaining build-order steps in `DASHBOARD_REQUIREMENTS.md` §9. Not yet tested against the real DB
-- [~] Filtering (status, priority, assignee) and sorting. Done (2026-12-13): status tabs, search, Priority and Assignee filters, Awaiting reply, faceted counts (`ticketFilters.ts`, tested). Rows are sorted by time left on the SLA. Still to do: SLA bucket filter (comes with the health bar / stat cards); clickable column sorting if wanted
-- [ ] Stat cards from real data: Overdue, Due soon, On schedule, Resolved this week (**D-26**)
+- [~] Filtering (status, priority, assignee) and sorting. Done (2026-12-13): status tabs, search, Priority and Assignee filters, Awaiting reply, faceted counts (`ticketFilters.ts`, tested). Rows are sorted by time left on the SLA. Still to do: clickable column sorting if wanted. No SLA bucket filter (**D-37**)
+- [~] SLA health bar and stat cards from real data: Overdue, Due soon, On schedule; display only (**D-26**, **D-37**). Built 2026-12-14 (`SlaHealth.tsx`, `countBySlaState` tested). Not yet checked in the browser
+- [ ] **Later:** Resolved bar segment + Resolved this week card. Needs a backend count; open questions in **D-37**
 - [ ] Wire up sidebar nav items (currently `#` placeholders)
 
 ## Phase 4 — Extended ticket fields

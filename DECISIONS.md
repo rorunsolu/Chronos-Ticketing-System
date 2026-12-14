@@ -295,7 +295,7 @@ Both were dashboard layouts on mock data.
 
 ### D-26 · Which stat cards
 
-**Status:** Decided 2026-12-06 (not yet implemented)
+**Status:** Decided 2026-12-06 (implemented 2026-12-14 without Resolved this week: `SlaHealth.tsx`; click-to-filter dropped and Resolved this week deferred by **D-37**)
 `PLAN.md` Phase 3 listed "open, unassigned, due today, SLA at risk". `DASHBOARD_REQUIREMENTS.md` used SLA-bucket cards.
 
 **Decision:** Overdue / Due soon / On schedule / Resolved this week. `PLAN.md` updated to match.
@@ -398,3 +398,18 @@ Today a staff `PATCH` from `resolved`/`closed` to another status logs `reopened`
 **Why:**
 - Two calls reuse the assign endpoint's permission checks and its `assigned` history entry (D-35) without changing the create endpoint.
 - Trade-off: it isn't atomic. If the assign call fails, the ticket exists unassigned. The dialog stays open, says so, and offers **Open ticket** instead of a retry, so a retry can't create a duplicate.
+
+### D-37 · Health bar and stat cards: no click-to-filter; "Resolved this week" deferred
+
+**Status:** Decided 2026-12-14
+**Decision:**
+- The SLA health bar and stat cards only display counts. Clicking a segment or card does nothing, and there's no SLA bucket filter. This replaces "click to filter" in D-26 and `DASHBOARD_REQUIREMENTS.md`. No plans to add it.
+- The **Resolved** bar segment and the **Resolved this week** card are left out for now. **Come back to them later.** The bar and cards start with Overdue / Due soon / On schedule.
+
+**Why:**
+- Click-to-filter: not wanted.
+- Resolved this week: the backend count (`DASHBOARD_REQUIREMENTS.md`, "Resolved this week") isn't built, and how to return it (new endpoint or a field on `GET /api/tickets`) isn't decided.
+
+**Open questions for when Resolved comes back:**
+- Tickets closed through `POST /api/tickets/:id/close` log `closed` with `to: "closed"`, not a `status_changed` to `resolved`. The spec'd query wouldn't count a ticket closed directly from an active status, even though D-27 puts it in the Resolved group.
+- The Resolved bar segment sized from the ticket list would count *every* resolved/closed ticket, while the card counts only this week's. Pick which number the bar uses.

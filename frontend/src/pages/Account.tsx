@@ -4,7 +4,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import type { Session } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 type ProfileData = {
   name: string;
@@ -13,18 +13,17 @@ type ProfileData = {
 };
 
 const AccountPage = ({ session }: { session: Session }) => {
-  // cant call the variable "profile" because RQ already uses profile to represent the data returned from it's query
-  const [formData, setFormData] = useState<ProfileData>({
-    name: "",
-    email: "",
-    permLevel: "",
-  });
+  // Only the fields the user has typed into. Anything not in here shows the
+  // server value (see formData below), so nothing is copied into state on load.
+  const [draft, setDraft] = useState<
+    Partial<Pick<ProfileData, "name" | "email">>
+  >({});
 
   const queryClient = useQueryClient();
 
   // 1. React Query gets the data from DB
   // 2. Use RQ data variable to display data in form fields
-  // 3. Typing into form field changes the formData state variable
+  // 3. Typing into a form field stores the change in `draft`
   // 4. Submtting form calls RQ mutate to use updateProfile function
   // 5. updateProfile function makes a request to backend to update the DB with the formData
 
@@ -68,12 +67,10 @@ const AccountPage = ({ session }: { session: Session }) => {
   const mutation = useMutation({
     mutationFn: updateProfile,
     onSuccess: async () => {
+      // Clear the draft only once the new profile has arrived, so the fields
+      // don't flash back to the old values in between
       await queryClient.invalidateQueries({ queryKey: ["profile"] });
-      setFormData({
-        name: profile?.name,
-        email: profile?.email,
-        permLevel: profile?.perm_level,
-      });
+      setDraft({});
       console.log("Profile updated successfully");
     },
     onError: (error) => {
@@ -95,15 +92,12 @@ const AccountPage = ({ session }: { session: Session }) => {
     queryFn: getProfile,
   });
 
-  useEffect(() => {
-    if (profile) {
-      setFormData({
-        name: profile.name,
-        email: profile.email,
-        permLevel: profile.perm_level,
-      });
-    }
-  }, [profile]);
+  // What the form shows: the user's edit if there is one, otherwise the server value
+  const formData: ProfileData = {
+    name: draft.name ?? profile?.name,
+    email: draft.email ?? profile?.email,
+    permLevel: profile?.perm_level,
+  };
 
   if (isLoading) {
     return <p>Loading...</p>;
@@ -143,7 +137,7 @@ const AccountPage = ({ session }: { session: Session }) => {
                     type="text"
                     value={formData.name}
                     onChange={(e) =>
-                      setFormData((prev) => ({
+                      setDraft((prev) => ({
                         ...prev,
                         name: e.target.value,
                       }))
@@ -163,7 +157,7 @@ const AccountPage = ({ session }: { session: Session }) => {
                     type="email"
                     value={formData.email}
                     onChange={(e) =>
-                      setFormData((prev) => ({
+                      setDraft((prev) => ({
                         ...prev,
                         email: e.target.value,
                       }))

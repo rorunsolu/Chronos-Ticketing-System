@@ -25,7 +25,7 @@ import { formatDateTime } from "@/common/utilities";
 import { describeAction, describeChanges } from "@/common/historyFormat";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 // export type updationPayload = {
 //   title?: string;
@@ -49,11 +49,12 @@ const Ticket = () => {
   };
 
   const [message, setMessage] = useState("");
-  const [history, setHistory] = useState<TicketHistoryEntry[]>([]);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState("medium");
-  const [status, setStatus] = useState("open");
+  // Only the fields the user has edited. Anything not in here shows the server
+  // value (see title/description/priority/status below), so a refetch can't
+  // overwrite unsaved edits and there's nothing to copy into state on load.
+  const [draft, setDraft] = useState<
+    Partial<Pick<TicketType, "title" | "description" | "priority" | "status">>
+  >({});
 
   // Ability to add comments based on roles/owner/creator
   // Clicking on comment author should navigate to their profile
@@ -232,19 +233,24 @@ const Ticket = () => {
   // History is written by the backend in the same transaction as the update/comment (D-02),
   // so here we only refetch it.
 
+  // The draft is cleared only after the ticket has been refetched; clearing it
+  // first would flash the old values until the refetch lands.
   const ticketUpdateMutation = useMutation({
     mutationFn: updateTicketInfo,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ["ticketHistory", id] });
+      await queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
+      setDraft({});
     },
   });
 
   const closeMutation = useMutation({
     mutationFn: closeTicket,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ["ticketHistory", id] });
+      await queryClient.invalidateQueries({ queryKey: ["ticketInfo", id] });
+      // Closed tickets can't be edited (D-03), so unsaved edits are discarded
+      setDraft({});
     },
   });
 
@@ -310,17 +316,11 @@ const Ticket = () => {
     enabled: !!session?.access_token && canAssign,
   });
 
-  useEffect(() => {
-    if (ticketInfo) {
-      setTitle(ticketInfo.title);
-      setDescription(ticketInfo.description);
-      setPriority(ticketInfo.priority);
-      setStatus(ticketInfo.status);
-    }
-    if (ticketHistory) {
-      setHistory(ticketHistory);
-    }
-  }, [ticketInfo, ticketHistory]);
+  // What the form shows: the user's edit if there is one, otherwise the server value
+  const title = draft.title ?? ticketInfo?.title;
+  const description = draft.description ?? ticketInfo?.description;
+  const priority = draft.priority ?? ticketInfo?.priority;
+  const status = draft.status ?? ticketInfo?.status;
 
   // FIXME: Updating the prio does not set action type to priority_changed
   // FIXME: Do i even need this to happen? The history tree can just use the json from changed_fields to manipulate the data shown in the UI?
@@ -365,7 +365,9 @@ const Ticket = () => {
               <FieldLabel>Title</FieldLabel>
               <Input
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, title: e.target.value }))
+                }
                 placeholder="Ticket title"
               />
             </Field>
@@ -374,7 +376,9 @@ const Ticket = () => {
               <FieldLabel>Description</FieldLabel>
               <Textarea
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, description: e.target.value }))
+                }
                 rows={4}
               />
             </Field>
@@ -386,7 +390,9 @@ const Ticket = () => {
               <Select
                 value={priority}
                 // Base UI passes null when the selection is cleared; ignore that
-                onValueChange={(v) => v && setPriority(v)}
+                onValueChange={(v) =>
+                  v && setDraft((d) => ({ ...d, priority: v }))
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select priority" />
@@ -404,7 +410,9 @@ const Ticket = () => {
               <FieldLabel>Status</FieldLabel>
               <Select
                 value={status}
-                onValueChange={(v) => v && setStatus(v)}
+                onValueChange={(v) =>
+                  v && setDraft((d) => ({ ...d, status: v }))
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select status" />
@@ -553,10 +561,10 @@ const Ticket = () => {
           {historyError && <p>Error loading history</p>}
 
           <div className="space-y-3">
-            {(history ?? []).length === 0 ? (
+            {(ticketHistory ?? []).length === 0 ? (
               <p>No history yet</p>
             ) : (
-              (history ?? []).map((entry: TicketHistoryEntry) => (
+              (ticketHistory ?? []).map((entry: TicketHistoryEntry) => (
                 <article
                   key={entry.id}
                   className="rounded-md border border-input bg-input/30 p-3"

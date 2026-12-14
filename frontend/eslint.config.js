@@ -30,6 +30,7 @@ export default defineConfig([
       "unused-imports": unusedImports,
     },
     files: ["**/*.{ts,tsx}"],
+
     extends: [
       js.configs.recommended,
       tseslint.configs.recommended,
@@ -38,6 +39,19 @@ export default defineConfig([
     ],
     languageOptions: {
       globals: globals.browser,
+    },
+  },
+  {
+    // shadcn-generated primitives export their cva variants (buttonVariants etc.)
+    // next to the component. That's the shadcn convention and we don't hand-edit
+    // these files, so skip the hot-reload rule here. Some generated files carry
+    // their own disable comment for it (sidebar.tsx), which is now redundant.
+    files: ["src/components/ui/**/*.{ts,tsx}"],
+    linterOptions: {
+      reportUnusedDisableDirectives: "off",
+    },
+    rules: {
+      "react-refresh/only-export-components": "off",
     },
   },
   ...storybook.configs["flat/recommended"],

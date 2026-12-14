@@ -4,7 +4,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import AuthContext from "@/context/AuthContext.tsx";
+import AuthContext from "@/context/AuthProvider.tsx";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import "@/index.css";

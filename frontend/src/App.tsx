@@ -48,7 +48,16 @@ const App = (): FunctionComponent => {
 
         <Route
           path="/landing"
-          element={<Landing />}
+          element={
+            session ? (
+              <Navigate
+                to="/dashboard"
+                replace
+              />
+            ) : (
+              <Landing />
+            )
+          }
         />
         <Route
           path="/signin"

@@ -429,3 +429,18 @@ Today a staff `PATCH` from `resolved`/`closed` to another status logs `reopened`
 - "My Tickets" means the same thing for everyone, and agents/admins keep using the dashboard for the full queue.
 - The dropped parts are agent tools: bulk actions, filtering by agent, and "an agent still needs to reply". On a user's own list they'd be noise, or would mark the user's own tickets as needing attention.
 - Filtering on the frontend is enough: it's display only, and the backend already decides what each caller may see (D-03).
+
+### D-39 · `/landing` becomes a welcome page for signed-out visitors
+
+**Status:** Decided 2026-12-15
+`/landing` was a placeholder with text links. Removing it (sending `/` straight to `/signin`) was considered.
+
+**Decision:**
+- Keep `/landing` as a public welcome page: a one-line pitch, Get started (→ `/signup`) and Sign in buttons, a dashboard screenshot, and four feature cards (tickets, assigning, SLAs, history). Built with the existing shadcn `Button` and `Card`.
+- Only signed-out visitors see it. `App.tsx` redirects signed-in users from `/landing` to `/dashboard`, so the page has no signed-in links or sign-out button of its own.
+- Logging out still goes to `/signin`, not `/landing`.
+- The **Try the demo** button is cosmetic for now. Making it work is a separate `PLAN.md` item that needs its own decision (how guests get in, what they can change, resetting demo data).
+
+**Why:**
+- The app is a portfolio piece: people without an account (e.g. recruiters) need to see what it does before signing up.
+- Signed-in users already have the sidebar, so signed-in links on the landing page were duplicates.

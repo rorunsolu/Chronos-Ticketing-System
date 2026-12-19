@@ -98,7 +98,11 @@ Not tied to a phase. Fix these before relying on the deployed (Vercel) app. Deta
 
 ## Later / maybe
 
-- [ ] Guest login
+- [~] Welcome page at `/landing` for signed-out visitors (D-39): pitch, four feature cards, Get started / Sign in buttons. Signed-in users who open `/landing` go to `/dashboard` (2026-12-15)
+  - [x] Replace the "Dashboard screenshot" placeholder with a real screenshot of the dashboard (`src/assets/LandingDashHero.png`)
+  - [~] Feature cards are a bento grid (wide/narrow cards, image on top, Learn more below). **You:** take a screenshot for each of the four cards; then set `image` on its entry in `features` in `Landing.tsx` (they show a placeholder until then)
+  - [ ] The bento cards' **Learn more** buttons are cosmetic (no click handler). Decide where they go (a section further down the page, or a features page)
+  - [ ] **Make "Try the demo" actually work (guest login).** The button is cosmetic for now (no click handler). Needs a decision first: how guests get in (shared demo account vs Supabase anonymous sign-in), what a guest can see and change, and how demo data gets reset
 - [ ] Google sign-in (button exists in `auth.tsx`, not wired)
 - [ ] Forgot password
 - [ ] Per-user action history on the Account page (idea from a comment in `types.ts`)

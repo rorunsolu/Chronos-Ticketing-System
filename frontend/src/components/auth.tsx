@@ -110,7 +110,7 @@ export default function Auth({ authType }: { authType: string }) {
 
   if (claims) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
+      <div className="flex flex-1 items-center justify-center py-8">
         <h1>Welcome!</h1>
         <div className="mt-2">
           <Button onClick={() => navigate("/dashboard")}>Dashboard</Button>
@@ -121,7 +121,7 @@ export default function Auth({ authType }: { authType: string }) {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center">
+    <div className="flex flex-1 items-center justify-center py-8">
       <div className="mx-auto w-full max-w-xs space-y-6">
         <div className="space-y-2 text-center">
           <Logo className="mx-auto h-16 w-16" />

@@ -66,6 +66,7 @@ Spec: `DASHBOARD_REQUIREMENTS.md` (decisions D-20 to D-28).
 - [~] SLA health bar and stat cards from real data: Overdue, Due soon, On schedule; display only (**D-26**, **D-37**). Built 2026-12-14 (`SlaHealth.tsx`, `countBySlaState` tested). Not yet checked in the browser
 - [ ] **Later:** Resolved bar segment + Resolved this week card. Needs a backend count; open questions in **D-37**
 - [x] Sidebar nav items: placeholder links (Documents, Preferences, Support Center, Search Tickets) and the Billing/Notifications menu items removed; the remaining links work, and Log out signs out, clears the query cache and goes to `/signin` (2026-12-15)
+- [x] My Tickets page (`/tickets`): tickets you created, for every permission level, in the dashboard table's `"mine"` variant; shared `SiteHeader` (**D-38**, 2026-12-15). Not yet checked in the browser
 
 ## Phase 4 — Extended ticket fields
 

@@ -6,14 +6,12 @@ import type { PermLevel, TicketListRow } from "@/common/types";
 import { isFinishedStatus } from "@/common/sla";
 import { isStaff } from "@/common/ticketRules";
 import { useAuth } from "@/context/AuthContext";
-import { ModeToggle } from "@/components/themeToggle";
 import NewTicketDialog from "@/components/NewTicketDialog";
+import { SiteHeader } from "@/components/site-header";
 import SlaHealth from "@/components/SlaHealth";
 import TicketTable from "@/components/TicketTable";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 
 // Agent dashboard: the "Help Desk" ticket table (DASHBOARD_REQUIREMENTS.md, D-25).
 // SLA health bar + stat cards (SlaHealth) sit above the table.
@@ -105,18 +103,7 @@ const Dashboard = () => {
 
   return (
     <>
-      <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b">
-        <div className="flex w-full items-center gap-2 px-4 lg:px-6">
-          <SidebarTrigger className="-ml-1" />
-          <Separator
-            orientation="vertical"
-            className="mx-2 h-4 data-vertical:self-auto"
-          />
-          <div className="ml-auto">
-            <ModeToggle />
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="flex flex-1 flex-col gap-6 p-4 lg:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">

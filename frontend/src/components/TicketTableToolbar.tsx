@@ -1,6 +1,7 @@
 import { Search, SlidersHorizontal, UserRound, X } from "lucide-react";
 
 import type { TicketStatus } from "@/common/types";
+import type { TicketTableVariant } from "@/components/TicketTable";
 import {
   EMPTY_FILTERS,
   hasActiveFilters,
@@ -37,6 +38,8 @@ type Props = {
   counts: FacetCounts;
   // Assignees that appear in the data, sorted by name
   assigneeOptions: AssigneeOption[];
+  // "mine" (My Tickets) hides the Assignee filter and Awaiting reply toggle (D-38)
+  variant: TicketTableVariant;
 };
 
 function toggleValue<T>(list: T[], value: T, on: boolean): T[] {
@@ -87,7 +90,9 @@ export default function TicketTableToolbar({
   onChange,
   counts,
   assigneeOptions,
+  variant,
 }: Props) {
+  const helpdesk = variant === "helpdesk";
   const set = (patch: Partial<TicketFilters>) =>
     onChange({ ...filters, ...patch });
 
@@ -130,7 +135,11 @@ export default function TicketTableToolbar({
           <Input
             value={filters.search}
             onChange={(e) => set({ search: e.target.value })}
-            placeholder="Search title, ID or requester…"
+            placeholder={
+              helpdesk
+                ? "Search title, ID or requester…"
+                : "Search title or ID…"
+            }
             aria-label="Search tickets"
             className="pl-8"
           />
@@ -180,17 +189,20 @@ export default function TicketTableToolbar({
         </DropdownMenu>
 
         {/* Assignee facet */}
-        <DropdownMenu>
-          <FacetTrigger
-            icon={UserRound}
-            label="Assignee"
-            selected={filters.assignees.length}
-          />
-          <DropdownMenuContent className="w-56">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Assignee</DropdownMenuLabel>
-              {[{ id: UNASSIGNED, name: "Unassigned" }, ...assigneeOptions].map(
-                (option) => (
+        {helpdesk && (
+          <DropdownMenu>
+            <FacetTrigger
+              icon={UserRound}
+              label="Assignee"
+              selected={filters.assignees.length}
+            />
+            <DropdownMenuContent className="w-56">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Assignee</DropdownMenuLabel>
+                {[
+                  { id: UNASSIGNED, name: "Unassigned" },
+                  ...assigneeOptions,
+                ].map((option) => (
                   <DropdownMenuCheckboxItem
                     key={option.id}
                     checked={filters.assignees.includes(option.id)}
@@ -216,35 +228,37 @@ export default function TicketTableToolbar({
                       <Count value={counts.assignee[option.id]} />
                     </span>
                   </DropdownMenuCheckboxItem>
-                ),
+                ))}
+              </DropdownMenuGroup>
+              {filters.assignees.length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => set({ assignees: [] })}>
+                    Clear assignee filter
+                  </DropdownMenuItem>
+                </>
               )}
-            </DropdownMenuGroup>
-            {filters.assignees.length > 0 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => set({ assignees: [] })}>
-                  Clear assignee filter
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
 
         {/* Awaiting reply: a Toggle drawn as a switch (Switch isn't installed) */}
-        <Toggle
-          variant="outline"
-          pressed={filters.awaitingReply}
-          onPressedChange={(pressed) => set({ awaitingReply: pressed })}
-          className="gap-2 aria-pressed:bg-transparent"
-        >
-          <span className="relative h-4 w-7 rounded-full bg-muted-foreground/30 transition-colors group-aria-pressed/toggle:bg-primary">
-            <span className="absolute top-0.5 left-0.5 size-3 rounded-full bg-background shadow-sm transition-transform group-aria-pressed/toggle:translate-x-3" />
-          </span>
-          Awaiting reply
-          <Badge className="bg-orange-500/10 text-orange-600 tabular-nums dark:text-orange-400">
-            {counts.awaitingReply}
-          </Badge>
-        </Toggle>
+        {helpdesk && (
+          <Toggle
+            variant="outline"
+            pressed={filters.awaitingReply}
+            onPressedChange={(pressed) => set({ awaitingReply: pressed })}
+            className="gap-2 aria-pressed:bg-transparent"
+          >
+            <span className="relative h-4 w-7 rounded-full bg-muted-foreground/30 transition-colors group-aria-pressed/toggle:bg-primary">
+              <span className="absolute top-0.5 left-0.5 size-3 rounded-full bg-background shadow-sm transition-transform group-aria-pressed/toggle:translate-x-3" />
+            </span>
+            Awaiting reply
+            <Badge className="bg-orange-500/10 text-orange-600 tabular-nums dark:text-orange-400">
+              {counts.awaitingReply}
+            </Badge>
+          </Toggle>
+        )}
 
         {hasActiveFilters(filters) && (
           <Button

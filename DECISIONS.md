@@ -271,7 +271,7 @@ What counts as "Due soon": a fixed time (e.g. under 4 h left) or a share of the 
 **Status:** Decided 2026-12-06 (not yet implemented)
 For a `user`, the table would just be "my tickets", with no assigning or bulk actions.
 
-**Decision:** the dashboard table is for agents and admins only. Users keep the existing tickets list.
+**Decision:** the dashboard table is for agents and admins only. Users keep the existing tickets list (now the My Tickets page, D-38).
 
 **Why:** the table is built around agent work (SLA buckets, assigning, awaiting reply), none of which helps a `user`.
 
@@ -413,3 +413,19 @@ Today a staff `PATCH` from `resolved`/`closed` to another status logs `reopened`
 **Open questions for when Resolved comes back:**
 - Tickets closed through `POST /api/tickets/:id/close` log `closed` with `to: "closed"`, not a `status_changed` to `resolved`. The spec'd query wouldn't count a ticket closed directly from an active status, even though D-27 puts it in the Resolved group.
 - The Resolved bar segment sized from the ticket list would count *every* resolved/closed ticket, while the card counts only this week's. Pick which number the bar uses.
+
+### D-38 · My Tickets page
+
+**Status:** Decided 2026-12-15
+`/tickets` was a plain list with its own create form, in a different style from the dashboard. Agents and admins got every ticket there, which duplicated the dashboard table. Deleting it was considered, but users (D-23) would then have no list at all.
+
+**Decision:**
+- `/tickets` becomes **My Tickets** (the sidebar link is renamed too). It shows the tickets **you created**, for every permission level. For agents and admins the page filters the `GET /api/tickets` result by `created_by`; for users the API already returns only their own tickets.
+- It reuses the dashboard table as a `"mine"` variant (`TicketTable variant="mine"`). Kept: Ticket, Priority, SLA, Status and Assignee columns, status tabs, search and the Priority filter. Dropped: row checkboxes, the Requester column (always you), the Assignee filter, and the "Awaiting reply" toggle and highlight.
+- Tickets are created through the New ticket dialog (D-36), as on the dashboard. The old inline form is gone.
+- Both pages share one header component (`components/site-header.tsx`).
+
+**Why:**
+- "My Tickets" means the same thing for everyone, and agents/admins keep using the dashboard for the full queue.
+- The dropped parts are agent tools: bulk actions, filtering by agent, and "an agent still needs to reply". On a user's own list they'd be noise, or would mark the user's own tickets as needing attention.
+- Filtering on the frontend is enough: it's display only, and the backend already decides what each caller may see (D-03).

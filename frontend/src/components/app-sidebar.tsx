@@ -35,7 +35,7 @@ const data = {
       icon: <LayoutDashboardIcon />,
     },
     {
-      title: "Tickets",
+      title: "My Tickets",
       url: "/tickets",
       icon: <FolderIcon />,
     },

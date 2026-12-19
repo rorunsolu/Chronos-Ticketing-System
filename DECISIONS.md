@@ -440,10 +440,12 @@ Today a staff `PATCH` from `resolved`/`closed` to another status logs `reopened`
 - Only signed-out visitors see it. `App.tsx` redirects signed-in users from `/landing` to `/dashboard`, so the page has no signed-in links or sign-out button of its own.
 - Logging out still goes to `/signin`, not `/landing`.
 - The **Try the demo** button is cosmetic for now. Making it work is a separate `PLAN.md` item that needs its own decision (how guests get in, what they can change, resetting demo data).
+- **Updated 2026-12-19:** the hero now has two buttons, **Continue as guest** (primary) and **Sign in** (outline). Get started was removed and Try the demo was renamed. Guest access signs visitors into the full app, not a separate demo. Continue as guest is still cosmetic until guest login is built.
 
 **Why:**
 - The app is a portfolio piece: people without an account (e.g. recruiters) need to see what it does before signing up.
 - Signed-in users already have the sidebar, so signed-in links on the landing page were duplicates.
+- (2026-12-19) Guest access is meant to be the main way in, so it gets the one primary button. Three buttons split attention. Sign-up stays reachable from the sign-in page ("No account? Sign up") and Google sign-in, which also signs new users up (D-40). "Continue as guest" replaced "Try the demo" because guests get the real app, and "demo" sounded like a cut-down version.
 
 ### D-40 · Google sign-in: one call for sign in and sign up, default (implicit) flow
 
@@ -460,3 +462,20 @@ The sign in / sign up pages had a Google button with nothing wired to it. Supaba
 **Why:**
 - The implicit flow needs no callback route and no client config change. The session arrives in the URL fragment, which browsers don't send to servers.
 - PKCE is what Supabase now recommends, but setting `flowType: "pkce"` also changes email confirmation and password-reset links, which would then only work in the browser they were requested from. Revisit if we add server-side rendering or want the stricter flow.
+
+### D-41 · Guest access: Supabase anonymous sign-in, guests are agents
+
+**Status:** Decided 2026-12-19 (how guest data gets reset is still open)
+The landing page's primary button, **Continue as guest** (D-39), has no click handler. Guests are meant to get into the full app, not a cut-down demo.
+
+**Decision:**
+- Guests sign in with Supabase **anonymous sign-in** (`supabase.auth.signInAnonymously()`). Each guest is a separate temporary `auth.users` row (`is_anonymous = true`) with a normal JWT, so `requireAuth` works unchanged. Not a shared guest account.
+- A guest's permission level is **`agent`**: they see every ticket and can assign, change status and comment, so visitors see the staff side.
+- **Resetting guest data: decide later.** Guest users and the tickets/comments they make stay until a cleanup is designed.
+
+**Why:**
+- Anonymous sign-in has no shared password in the JS bundle, so one guest can't change it and lock the others out, and each guest's own tickets are theirs.
+- `user` would give a guest an empty app (D-03: a user only sees their own tickets). `admin` would let a guest change other users' permission levels, including demoting the real admin.
+- Reset is deferred because the app is only shown to a few people for now.
+
+**Known costs (accepted):** guests see real users' tickets and names. Every visit adds an `auth.users` + `public.users` row. A guest who signs out can't get back into the same guest account.

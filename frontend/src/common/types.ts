@@ -36,6 +36,9 @@ export interface AuthContextValue {
   // Redirects to Google; on success the browser leaves the page, so the
   // promise only resolves with a value when the redirect couldn't start.
   signInWithGoogle: () => Promise<{ sucesses: boolean; error?: AuthError }>;
+  // Supabase anonymous sign-in (D-41). On success the new session reaches
+  // `session` through onAuthStateChange, and App.tsx routes to /dashboard.
+  signInAsGuest: () => Promise<{ sucesses: boolean; error?: AuthError }>;
   signOut: () => Promise<void>;
   signUpUser: (
     email: string,

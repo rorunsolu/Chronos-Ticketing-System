@@ -59,6 +59,19 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
     return { sucesses: true };
   };
 
+  // D-41: each guest is a new anonymous auth user (auth.users.is_anonymous).
+  // The handle_new_user trigger makes them an agent named "Guest". There's no
+  // way back into a guest account after signing out.
+  const signInAsGuest = async () => {
+    const { error } = await supabase.auth.signInAnonymously();
+
+    if (error) {
+      console.log("Guest sign in error", error);
+      return { sucesses: false, error };
+    }
+    return { sucesses: true };
+  };
+
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
 
@@ -96,6 +109,7 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
         signUpUser,
         signInUser,
         signInWithGoogle,
+        signInAsGuest,
         signOut,
       }}
     >

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRightIcon,
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { PublicHeader } from "@/components/public-header";
+import { useAuth } from "@/context/AuthContext";
 import landingDashHero from "@/assets/LandingDashHero.png";
 
 // Public welcome page for signed-out visitors. App.tsx sends signed-in users
@@ -68,6 +70,23 @@ const features: Feature[] = [
 
 const Landing = () => {
   const navigate = useNavigate();
+  const { signInAsGuest } = useAuth();
+  const [guestPending, setGuestPending] = useState(false);
+  const [guestError, setGuestError] = useState<string | null>(null);
+
+  // D-41. No navigate on success: the new session makes App.tsx redirect
+  // /landing to /dashboard.
+  const continueAsGuest = async () => {
+    setGuestError(null);
+    setGuestPending(true);
+    const result = await signInAsGuest();
+    if (!result.sucesses) {
+      setGuestError(
+        "Couldn't start a guest session. Please try again, or sign in.",
+      );
+      setGuestPending(false);
+    }
+  };
 
   return (
     <div className="min-h-dvh">
@@ -87,9 +106,10 @@ const Landing = () => {
             <Button
               size="lg"
               className="px-5"
-              onClick={() => navigate("/signup")}
+              disabled={guestPending}
+              onClick={continueAsGuest}
             >
-              Get started
+              {guestPending ? "Signing in…" : "Continue as guest"}
               <ArrowRightIcon data-icon="inline-end" />
             </Button>
             <Button
@@ -100,16 +120,12 @@ const Landing = () => {
             >
               Sign in
             </Button>
-            {/* Cosmetic for now: no click handler. Real guest/demo access is
-                a separate PLAN.md item (see "Later / maybe"). */}
-            <Button
-              size="lg"
-              variant="ghost"
-              className="px-5"
-            >
-              Try the demo
-            </Button>
           </div>
+          {guestError && (
+            <p role="alert" className="text-sm text-destructive">
+              {guestError}
+            </p>
+          )}
         </section>
 
         <section className="overflow-hidden rounded-xl border shadow-2xl">

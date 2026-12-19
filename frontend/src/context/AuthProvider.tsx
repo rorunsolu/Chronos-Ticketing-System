@@ -41,6 +41,24 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
     return { sucesses: true, data };
   };
 
+  // Sign in and sign up are the same call: Supabase creates the account the
+  // first time a Google user signs in. Default (implicit) flow: Supabase sends
+  // the session back in the URL #fragment and supabase-js reads it on load.
+  // redirectTo must be listed in Supabase → Auth → URL Configuration →
+  // Redirect URLs, or Supabase falls back to the Site URL.
+  const signInWithGoogle = async () => {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/dashboard` },
+    });
+
+    if (error) {
+      console.log("Google sign in error", error);
+      return { sucesses: false, error };
+    }
+    return { sucesses: true };
+  };
+
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
 
@@ -72,7 +90,14 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
 
   return (
     <AuthContext.Provider
-      value={{ session, loading, signUpUser, signInUser, signOut }}
+      value={{
+        session,
+        loading,
+        signUpUser,
+        signInUser,
+        signInWithGoogle,
+        signOut,
+      }}
     >
       {loading ? <div>Loading...</div> : children}
     </AuthContext.Provider>

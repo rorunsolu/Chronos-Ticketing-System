@@ -7,7 +7,7 @@ Phase order is a suggestion — reorder freely.
 
 **Current phase: 2 — Roles & agent workflow** (started 2026-12-06). Built in slices: visibility (done) → assign (done) → reopen → first response → admin permission endpoint. The dashboard layout (Phase 3) is already merged into `Backend-Core`.
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-17_
 
 ---
 
@@ -103,7 +103,10 @@ Not tied to a phase. Fix these before relying on the deployed (Vercel) app. Deta
   - [~] Feature cards are a bento grid (wide/narrow cards, image on top, Learn more below). **You:** take a screenshot for each of the four cards; then set `image` on its entry in `features` in `Landing.tsx` (they show a placeholder until then)
   - [ ] The bento cards' **Learn more** buttons are cosmetic (no click handler). Decide where they go (a section further down the page, or a features page)
   - [ ] **Make "Try the demo" actually work (guest login).** The button is cosmetic for now (no click handler). Needs a decision first: how guests get in (shared demo account vs Supabase anonymous sign-in), what a guest can see and change, and how demo data gets reset
-- [ ] Google sign-in (button exists in `auth.tsx`, not wired)
+- [x] Google sign-in and sign-up (D-40), done 2026-12-17: the button in `auth.tsx` calls `signInWithGoogle` (`AuthProvider.tsx`); sign-in/sign-up errors now show under the form
+  - [x] Google Cloud OAuth client (own project, External, testing mode) + Google provider enabled in Supabase + redirect URLs (steps in `CONTEXT.md` → Google sign-in)
+  - [x] Tested: Google sign-in and sign-up work (2026-12-17). An existing email/password user who signs in with Google keeps the same account (confirmed). Name fill-in and the cancelled-sign-in case are still listed in `CONTEXT.md` → Unverified assumptions
+  - [ ] **You:** before sharing the app, publish the Google app (Google Auth Platform → Audience → Publish app); in testing mode only listed test users can sign in
 - [ ] Forgot password
 - [ ] Per-user action history on the Account page (idea from a comment in `types.ts`)
 

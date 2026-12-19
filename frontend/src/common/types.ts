@@ -33,6 +33,9 @@ export interface AuthContextValue {
         data: { user: User | null; session: Session | null };
       }
   >;
+  // Redirects to Google; on success the browser leaves the page, so the
+  // promise only resolves with a value when the redirect couldn't start.
+  signInWithGoogle: () => Promise<{ sucesses: boolean; error?: AuthError }>;
   signOut: () => Promise<void>;
   signUpUser: (
     email: string,

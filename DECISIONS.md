@@ -444,3 +444,19 @@ Today a staff `PATCH` from `resolved`/`closed` to another status logs `reopened`
 **Why:**
 - The app is a portfolio piece: people without an account (e.g. recruiters) need to see what it does before signing up.
 - Signed-in users already have the sidebar, so signed-in links on the landing page were duplicates.
+
+### D-40 · Google sign-in: one call for sign in and sign up, default (implicit) flow
+
+**Status:** Decided 2026-12-16
+The sign in / sign up pages had a Google button with nothing wired to it. Supabase's OAuth sign-in can return the session in two ways: the default implicit flow (session in the URL `#fragment`), or PKCE (a one-time code the client exchanges for the session).
+
+**Decision:**
+- One function, `signInWithGoogle` (`AuthProvider.tsx`), backs the button on both pages. Supabase creates the account the first time a Google user signs in, so sign up and sign in are the same call.
+- Keep supabase-js's default implicit flow. Don't switch `supabaseClient` to PKCE.
+- `redirectTo` is `${window.location.origin}/dashboard`, so the same code works locally and on Vercel. Both origins must be in Supabase's Redirect URLs list.
+- No migration: `handle_new_user` already reads `raw_user_meta_data->>'name'`, which Google sign-ins fill.
+- A Google sign-in with the email of an existing account relies on Supabase's automatic identity linking (one account, no second `public.users` row). Confirmed 2026-12-17.
+
+**Why:**
+- The implicit flow needs no callback route and no client config change. The session arrives in the URL fragment, which browsers don't send to servers.
+- PKCE is what Supabase now recommends, but setting `flowType: "pkce"` also changes email confirmation and password-reset links, which would then only work in the browser they were requested from. Revisit if we add server-side rendering or want the stricter flow.

@@ -4,12 +4,13 @@ import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { type JSX, type SVGProps, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import type { JwtPayload } from "@supabase/supabase-js";
+import type { AuthError, JwtPayload } from "@supabase/supabase-js";
 
 export default function Auth({ authType }: { authType: string }) {
   const [isVisible, setIsVisible] = useState<boolean>(false);
@@ -21,13 +22,14 @@ export default function Auth({ authType }: { authType: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [claims, setClaims] = useState<JwtPayload | null>(null);
-  const [, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const navigate = useNavigate();
-  const { signUpUser, signInUser, signOut } = useAuth();
+  const { signUpUser, signInUser, signInWithGoogle, signOut } = useAuth();
 
   const handleLogin = async (event: any) => {
     event.preventDefault();
+    setError(null);
     setLoading(true);
 
     try {
@@ -40,7 +42,7 @@ export default function Auth({ authType }: { authType: string }) {
         return;
       }
 
-      setError("Invalid email or password");
+      setError(authErrorMessage(result.error));
     } catch (err) {
       console.error(err);
       setError("Error logging in. Please try again.");
@@ -51,6 +53,7 @@ export default function Auth({ authType }: { authType: string }) {
 
   const handleSignUp = async (event: any) => {
     event.preventDefault();
+    setError(null);
     setLoading(true);
 
     try {
@@ -62,12 +65,31 @@ export default function Auth({ authType }: { authType: string }) {
         setPassword("");
         navigate("/dashboard");
       } else {
-        console.error(result.error);
+        setError(authErrorMessage(result.error));
       }
     } catch (err) {
       console.error(err);
       setError("Error signing up. Please try again.");
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setError(null);
+    setLoading(true);
+
+    try {
+      const result = await signInWithGoogle();
+      // On success the browser is already leaving for Google, so loading
+      // stays on. We only get here with an error if the redirect never started.
+      if (!result.sucesses) {
+        setError(authErrorMessage(result.error));
+        setLoading(false);
+      }
+    } catch (err) {
+      console.error(err);
+      setError("Couldn't reach Google. Please try again.");
       setLoading(false);
     }
   };
@@ -143,6 +165,10 @@ export default function Auth({ authType }: { authType: string }) {
           <Button
             className="w-full justify-center gap-2 hover:cursor-pointer"
             variant="outline"
+            // type="button" so it doesn't submit the email form around it
+            type="button"
+            disabled={loading}
+            onClick={handleGoogle}
           >
             <GoogleIcon className="h-4 w-4" />
             {authType === "signin"
@@ -243,6 +269,8 @@ export default function Auth({ authType }: { authType: string }) {
             </div>
           </div>
 
+          <FieldError>{error}</FieldError>
+
           <Button
             className="w-full hover:cursor-pointer"
             disabled={loading}
@@ -279,6 +307,16 @@ export default function Auth({ authType }: { authType: string }) {
       </div>
     </div>
   );
+}
+
+// Supabase's messages are mostly readable ("User already registered",
+// "Password should be at least 6 characters"). Wrong credentials get a
+// clearer one that still doesn't say which of the two was wrong.
+function authErrorMessage(error?: AuthError) {
+  if (error?.code === "invalid_credentials") {
+    return "Invalid email or password";
+  }
+  return error?.message || "Something went wrong. Please try again.";
 }
 
 const GoogleIcon = (

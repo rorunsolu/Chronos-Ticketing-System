@@ -7,7 +7,7 @@ Phase order is a suggestion — reorder freely.
 
 **Current phase: 2 — Roles & agent workflow** (started 2026-12-06). Built in slices: visibility (done) → assign (done) → reopen → first response → admin permission endpoint. The dashboard layout (Phase 3) is already merged into `Backend-Core`.
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-15_
 
 ---
 
@@ -65,7 +65,7 @@ Spec: `DASHBOARD_REQUIREMENTS.md` (decisions D-20 to D-28).
 - [~] Filtering (status, priority, assignee) and sorting. Done (2026-12-13): status tabs, search, Priority and Assignee filters, Awaiting reply, faceted counts (`ticketFilters.ts`, tested). Rows are sorted by time left on the SLA. Still to do: clickable column sorting if wanted. No SLA bucket filter (**D-37**)
 - [~] SLA health bar and stat cards from real data: Overdue, Due soon, On schedule; display only (**D-26**, **D-37**). Built 2026-12-14 (`SlaHealth.tsx`, `countBySlaState` tested). Not yet checked in the browser
 - [ ] **Later:** Resolved bar segment + Resolved this week card. Needs a backend count; open questions in **D-37**
-- [ ] Wire up sidebar nav items (currently `#` placeholders)
+- [x] Sidebar nav items: placeholder links (Documents, Preferences, Support Center, Search Tickets) and the Billing/Notifications menu items removed; the remaining links work, and Log out signs out, clears the query cache and goes to `/signin` (2026-12-15)
 
 ## Phase 4 — Extended ticket fields
 

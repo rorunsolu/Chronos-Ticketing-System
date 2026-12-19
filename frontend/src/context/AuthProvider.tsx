@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/supabaseClient";
 import type { Session } from "@supabase/supabase-js";
 import type { AuthContextProviderProps } from "@/common/types";
@@ -9,6 +10,7 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
 }: AuthContextProviderProps) => {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
 
   const signUpUser = async (email: string, password: string, name: string) => {
     const { data, error } = await supabase.auth.signUp({
@@ -57,10 +59,16 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
 
     supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
+      // Drop every cached query so the next user to sign in on this tab
+      // never sees the previous user's data. SIGNED_OUT also fires for
+      // sign-outs from another tab and for sessions that can't be refreshed.
+      if (event === "SIGNED_OUT") {
+        queryClient.clear();
+      }
       console.log("Auth event:", event, "session:", session);
       console.log("Auth user:", session?.user);
     });
-  }, []);
+  }, [queryClient]);
 
   return (
     <AuthContext.Provider

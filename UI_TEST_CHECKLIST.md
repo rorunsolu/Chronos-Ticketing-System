@@ -102,7 +102,7 @@ Needs a second account with `perm_level` set to `agent` or `admin` in Supabase.
 
 - **Fixed:** renamed `UserAuth` → `useAuth`. Rechecked: sign-in and sign-up now land on `/dashboard`, and Landing's Dashboard, Manage Account and Ticket links work without a reload. Signing out from Landing and then opening `/tickets` or `/dashboard` goes to `/landing`. The Hooks-order error is gone
 - **Fixed:** Landing's **Ticket** link now goes to `/tickets` (it went to `/ticket`, which has no route)
-- Still open: the sidebar user menu's **Log out** item has no click handler, so it does nothing
+- **Fixed (not yet rechecked in the browser):** the sidebar user menu's **Log out** item now signs out and goes to `/signin`
 
 ### Other observations
 

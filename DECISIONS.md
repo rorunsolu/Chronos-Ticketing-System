@@ -271,7 +271,7 @@ What counts as "Due soon": a fixed time (e.g. under 4 h left) or a share of the 
 **Status:** Decided 2026-12-06 (not yet implemented)
 For a `user`, the table would just be "my tickets", with no assigning or bulk actions.
 
-**Decision:** the dashboard table is for agents and admins only. Users keep the existing tickets list.
+**Decision:** the dashboard table is for agents and admins only. Users keep the existing tickets list (now the My Tickets page, D-38).
 
 **Why:** the table is built around agent work (SLA buckets, assigning, awaiting reply), none of which helps a `user`.
 
@@ -295,7 +295,7 @@ Both were dashboard layouts on mock data.
 
 ### D-26 · Which stat cards
 
-**Status:** Decided 2026-12-06 (not yet implemented)
+**Status:** Decided 2026-12-06 (implemented 2026-12-14 without Resolved this week: `SlaHealth.tsx`; click-to-filter dropped and Resolved this week deferred by **D-37**)
 `PLAN.md` Phase 3 listed "open, unassigned, due today, SLA at risk". `DASHBOARD_REQUIREMENTS.md` used SLA-bucket cards.
 
 **Decision:** Overdue / Due soon / On schedule / Resolved this week. `PLAN.md` updated to match.
@@ -398,3 +398,97 @@ Today a staff `PATCH` from `resolved`/`closed` to another status logs `reopened`
 **Why:**
 - Two calls reuse the assign endpoint's permission checks and its `assigned` history entry (D-35) without changing the create endpoint.
 - Trade-off: it isn't atomic. If the assign call fails, the ticket exists unassigned. The dialog stays open, says so, and offers **Open ticket** instead of a retry, so a retry can't create a duplicate.
+
+### D-37 · Health bar and stat cards: no click-to-filter; "Resolved this week" deferred
+
+**Status:** Decided 2026-12-14
+**Decision:**
+- The SLA health bar and stat cards only display counts. Clicking a segment or card does nothing, and there's no SLA bucket filter. This replaces "click to filter" in D-26 and `DASHBOARD_REQUIREMENTS.md`. No plans to add it.
+- The **Resolved** bar segment and the **Resolved this week** card are left out for now. **Come back to them later.** The bar and cards start with Overdue / Due soon / On schedule.
+
+**Why:**
+- Click-to-filter: not wanted.
+- Resolved this week: the backend count (`DASHBOARD_REQUIREMENTS.md`, "Resolved this week") isn't built, and how to return it (new endpoint or a field on `GET /api/tickets`) isn't decided.
+
+**Open questions for when Resolved comes back:**
+- Tickets closed through `POST /api/tickets/:id/close` log `closed` with `to: "closed"`, not a `status_changed` to `resolved`. The spec'd query wouldn't count a ticket closed directly from an active status, even though D-27 puts it in the Resolved group.
+- The Resolved bar segment sized from the ticket list would count *every* resolved/closed ticket, while the card counts only this week's. Pick which number the bar uses.
+
+### D-38 · My Tickets page
+
+**Status:** Decided 2026-12-15
+`/tickets` was a plain list with its own create form, in a different style from the dashboard. Agents and admins got every ticket there, which duplicated the dashboard table. Deleting it was considered, but users (D-23) would then have no list at all.
+
+**Decision:**
+- `/tickets` becomes **My Tickets** (the sidebar link is renamed too). It shows the tickets **you created**, for every permission level. For agents and admins the page filters the `GET /api/tickets` result by `created_by`; for users the API already returns only their own tickets.
+- It reuses the dashboard table as a `"mine"` variant (`TicketTable variant="mine"`). Kept: Ticket, Priority, SLA, Status and Assignee columns, status tabs, search and the Priority filter. Dropped: row checkboxes, the Requester column (always you), the Assignee filter, and the "Awaiting reply" toggle and highlight.
+- Tickets are created through the New ticket dialog (D-36), as on the dashboard. The old inline form is gone.
+- Both pages share one header component (`components/site-header.tsx`).
+
+**Why:**
+- "My Tickets" means the same thing for everyone, and agents/admins keep using the dashboard for the full queue.
+- The dropped parts are agent tools: bulk actions, filtering by agent, and "an agent still needs to reply". On a user's own list they'd be noise, or would mark the user's own tickets as needing attention.
+- Filtering on the frontend is enough: it's display only, and the backend already decides what each caller may see (D-03).
+
+### D-39 · `/landing` becomes a welcome page for signed-out visitors
+
+**Status:** Decided 2026-12-15
+`/landing` was a placeholder with text links. Removing it (sending `/` straight to `/signin`) was considered.
+
+**Decision:**
+- Keep `/landing` as a public welcome page: a one-line pitch, Get started (→ `/signup`) and Sign in buttons, a dashboard screenshot, and four feature cards (tickets, assigning, SLAs, history). Built with the existing shadcn `Button` and `Card`.
+- Only signed-out visitors see it. `App.tsx` redirects signed-in users from `/landing` to `/dashboard` (`/` since D-42), so the page has no signed-in links or sign-out button of its own.
+- Logging out still goes to `/signin`, not `/landing`.
+- The **Try the demo** button is cosmetic for now. Making it work is a separate `PLAN.md` item that needs its own decision (how guests get in, what they can change, resetting demo data).
+- **Updated 2026-12-19:** the hero now has two buttons, **Continue as guest** (primary) and **Sign in** (outline). Get started was removed and Try the demo was renamed. Guest access signs visitors into the full app, not a separate demo. Continue as guest is still cosmetic until guest login is built.
+
+**Why:**
+- The app is a portfolio piece: people without an account (e.g. recruiters) need to see what it does before signing up.
+- Signed-in users already have the sidebar, so signed-in links on the landing page were duplicates.
+- (2026-12-19) Guest access is meant to be the main way in, so it gets the one primary button. Three buttons split attention. Sign-up stays reachable from the sign-in page ("No account? Sign up") and Google sign-in, which also signs new users up (D-40). "Continue as guest" replaced "Try the demo" because guests get the real app, and "demo" sounded like a cut-down version.
+
+### D-40 · Google sign-in: one call for sign in and sign up, default (implicit) flow
+
+**Status:** Decided 2026-12-16
+The sign in / sign up pages had a Google button with nothing wired to it. Supabase's OAuth sign-in can return the session in two ways: the default implicit flow (session in the URL `#fragment`), or PKCE (a one-time code the client exchanges for the session).
+
+**Decision:**
+- One function, `signInWithGoogle` (`AuthProvider.tsx`), backs the button on both pages. Supabase creates the account the first time a Google user signs in, so sign up and sign in are the same call.
+- Keep supabase-js's default implicit flow. Don't switch `supabaseClient` to PKCE.
+- `redirectTo` is `${window.location.origin}/dashboard`, so the same code works locally and on Vercel. Both origins must be in Supabase's Redirect URLs list. Changed to `${window.location.origin}/` in D-42.
+- No migration: `handle_new_user` already reads `raw_user_meta_data->>'name'`, which Google sign-ins fill.
+- A Google sign-in with the email of an existing account relies on Supabase's automatic identity linking (one account, no second `public.users` row). Confirmed 2026-12-17.
+
+**Why:**
+- The implicit flow needs no callback route and no client config change. The session arrives in the URL fragment, which browsers don't send to servers.
+- PKCE is what Supabase now recommends, but setting `flowType: "pkce"` also changes email confirmation and password-reset links, which would then only work in the browser they were requested from. Revisit if we add server-side rendering or want the stricter flow.
+
+### D-41 · Guest access: Supabase anonymous sign-in, guests are agents
+
+**Status:** Decided 2026-12-19 (how guest data gets reset is still open)
+The landing page's primary button, **Continue as guest** (D-39), has no click handler. Guests are meant to get into the full app, not a cut-down demo.
+
+**Decision:**
+- Guests sign in with Supabase **anonymous sign-in** (`supabase.auth.signInAnonymously()`). Each guest is a separate temporary `auth.users` row (`is_anonymous = true`) with a normal JWT, so `requireAuth` works unchanged. Not a shared guest account.
+- A guest's permission level is **`agent`**: they see every ticket and can assign, change status and comment, so visitors see the staff side.
+- **Resetting guest data: decide later.** Guest users and the tickets/comments they make stay until a cleanup is designed.
+
+**Why:**
+- Anonymous sign-in has no shared password in the JS bundle, so one guest can't change it and lock the others out, and each guest's own tickets are theirs.
+- `user` would give a guest an empty app (D-03: a user only sees their own tickets). `admin` would let a guest change other users' permission levels, including demoting the real admin.
+- Reset is deferred because the app is only shown to a few people for now.
+
+**Known costs (accepted):** guests see real users' tickets and names. Every visit adds an `auth.users` + `public.users` row. A guest who signs out can't get back into the same guest account.
+
+### D-42 · The dashboard lives at `/`; `/dashboard` is removed
+
+**Status:** Decided 2026-12-20
+`/` was a redirect-only route (to `/dashboard` or `/landing`). The dashboard should be the app's root.
+
+**Decision:**
+- `/` renders `Dashboard` for signed-in users and redirects to `/landing` otherwise. Sidebar, sign-in/sign-up and `/landing` (when signed in) all go to `/`.
+- `/dashboard` no longer exists (no redirect; old links hit no route).
+- Google sign-in's `redirectTo` (D-40) is now `${window.location.origin}/`.
+
+**Why:**
+- Keeping `/dashboard` as a redirect only for Google sign-in was considered. Not needed: Supabase's Redirect URLs list (checked 2026-12-20) already has exact `<origin>/` entries for both the frontend and `http://localhost:5173/`. The old `/dashboard` return address only matched in production (via `/**`); locally it didn't match, so Supabase would have fallen back to the Site URL.

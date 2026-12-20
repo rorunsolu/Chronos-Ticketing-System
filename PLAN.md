@@ -7,7 +7,7 @@ Phase order is a suggestion — reorder freely.
 
 **Current phase: 2 — Roles & agent workflow** (started 2026-12-06). Built in slices: visibility (done) → assign (done) → reopen → first response → admin permission endpoint. The dashboard layout (Phase 3) is already merged into `Backend-Core`.
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-17_
 
 ---
 
@@ -60,11 +60,13 @@ _Last updated: 2026-12-13_
 
 Spec: `DASHBOARD_REQUIREMENTS.md` (decisions D-20 to D-28).
 
-- [~] Dashboard layout (currently mock data). `DashMvp` page, route and sidebar link deleted 2026-12-06 (**D-25**)
-- [ ] Ticket table view with real data (TanStack Table), for agents/admins only (**D-23**)
-- [ ] Filtering (status, priority, assignee) and sorting
-- [ ] Stat cards from real data: Overdue, Due soon, On schedule, Resolved this week (**D-26**)
-- [ ] Wire up sidebar nav items (currently `#` placeholders)
+- [~] Dashboard layout. Mock chart and stat cards replaced by the Help Desk header + ticket table (2026-12-13). `DashMvp` page, route and sidebar link deleted 2026-12-06 (**D-25**)
+- [~] Ticket table view with real data (TanStack Table), for agents/admins only (**D-23**). Done (2026-12-13): list query with requester, SLA policy durations and latest comment; every column, read-only; live SLA countdown (`sla.ts`, `useNow`). Still to do: grouping by SLA bucket, then the remaining build-order steps in `DASHBOARD_REQUIREMENTS.md` §9. Not yet tested against the real DB
+- [~] Filtering (status, priority, assignee) and sorting. Done (2026-12-13): status tabs, search, Priority and Assignee filters, Awaiting reply, faceted counts (`ticketFilters.ts`, tested). Rows are sorted by time left on the SLA. Still to do: clickable column sorting if wanted. No SLA bucket filter (**D-37**)
+- [~] SLA health bar and stat cards from real data: Overdue, Due soon, On schedule; display only (**D-26**, **D-37**). Built 2026-12-14 (`SlaHealth.tsx`, `countBySlaState` tested). Not yet checked in the browser
+- [ ] **Later:** Resolved bar segment + Resolved this week card. Needs a backend count; open questions in **D-37**
+- [x] Sidebar nav items: placeholder links (Documents, Preferences, Support Center, Search Tickets) and the Billing/Notifications menu items removed; the remaining links work, and Log out signs out, clears the query cache and goes to `/signin` (2026-12-15)
+- [x] My Tickets page (`/tickets`): tickets you created, for every permission level, in the dashboard table's `"mine"` variant; shared `SiteHeader` (**D-38**, 2026-12-15). Not yet checked in the browser
 
 ## Phase 4 — Extended ticket fields
 
@@ -96,8 +98,17 @@ Not tied to a phase. Fix these before relying on the deployed (Vercel) app. Deta
 
 ## Later / maybe
 
-- [ ] Guest login
-- [ ] Google sign-in (button exists in `auth.tsx`, not wired)
+- [~] Welcome page at `/landing` for signed-out visitors (D-39): pitch, four feature cards, Continue as guest / Sign in buttons (was Get started / Sign in / Try the demo; changed 2026-12-19). Signed-in users who open `/landing` go to `/dashboard` (2026-12-15)
+  - [x] Replace the "Dashboard screenshot" placeholder with a real screenshot of the dashboard (`src/assets/LandingDashHero.png`)
+  - [~] Feature cards are a bento grid (wide/narrow cards, image on top, Learn more below). **You:** take a screenshot for each of the four cards; then set `image` on its entry in `features` in `Landing.tsx` (they show a placeholder until then)
+  - [ ] The bento cards' **Learn more** buttons are cosmetic (no click handler). Decide where they go (a section further down the page, or a features page)
+  - [x] **Make "Continue as guest" actually work (guest login into the full app).** Done 2026-12-19 (D-41): Supabase anonymous sign-in, guests are `agent` named "Guest" (migration `20261219194342`). Tested end to end: guest lands on `/dashboard`, sees all tickets, can assign and comment
+  - [ ] **Reset guest data.** Decide how guest users and the tickets/comments they create get cleaned up (e.g. scheduled cleanup on `is_anonymous`, or a seeded demo dataset). Also hide guests from the assignee picker (`/api/users/assignable`). Note that guests who added an email are no longer `is_anonymous` (`CONTEXT.md` → Known issues)
+  - [ ] **CAPTCHA on auth (Cloudflare Turnstile recommended over hCaptcha:** usually no puzzle, free with no request limit). Supabase's CAPTCHA setting covers email sign-up, email/password sign-in, anonymous sign-in and password reset, so **don't enable it in Supabase until the frontend sends `captchaToken`**, or all of those break. Steps: create the Turnstile widget (hostnames `localhost` + Vercel domain) → add the widget to `Landing.tsx` (guest) and `auth.tsx` (sign in/up), passing the token in `options.captchaToken`; site key in a new `VITE_TURNSTILE_SITE_KEY` → put the secret key in Supabase → Authentication → Attack Protection and enable it → test all three flows. Decide first: `@marsidev/react-turnstile` (new dependency) or a small hand-written wrapper that loads Cloudflare's script
+- [x] Google sign-in and sign-up (D-40), done 2026-12-17: the button in `auth.tsx` calls `signInWithGoogle` (`AuthProvider.tsx`); sign-in/sign-up errors now show under the form
+  - [x] Google Cloud OAuth client (own project, External, testing mode) + Google provider enabled in Supabase + redirect URLs (steps in `CONTEXT.md` → Google sign-in)
+  - [x] Tested: Google sign-in and sign-up work (2026-12-17). An existing email/password user who signs in with Google keeps the same account (confirmed). Name fill-in and the cancelled-sign-in case are still listed in `CONTEXT.md` → Unverified assumptions
+  - [ ] **You:** before sharing the app, publish the Google app (Google Auth Platform → Audience → Publish app); in testing mode only listed test users can sign in
 - [ ] Forgot password
 - [ ] Per-user action history on the Account page (idea from a comment in `types.ts`)
 

@@ -36,8 +36,8 @@ The table is **Phase 3** work. Parts of it depend on Phase 2 work or overlap wit
 | Region | Behaviour | Components |
 |---|---|---|
 | **Header** | Title; subtitle "N open tickets, sorted by time left on the SLA" where "open" means not `resolved`/`closed` (**D-28**); **New ticket** button | `Button`, lucide `Plus` |
-| **SLA health bar** | One coloured segment per SLA bucket, width proportional to count. Clicking a segment filters the table to that bucket. | Flex row of `div`s with `flex-grow: count` |
-| **SLA stat cards** | Overdue / Due soon / On schedule / Resolved this week, with counts. Clicking one filters like the bar does (**D-26**). | `Card` ×4 |
+| **SLA health bar** | One coloured segment per SLA bucket, width proportional to count. Display only, no click-to-filter. Resolved segment deferred (**D-37**). | Flex row of `div`s with `flex-grow: count` |
+| **SLA stat cards** | Overdue / Due soon / On schedule / Resolved this week, with counts (**D-26**). Display only. Resolved this week deferred (**D-37**). Card text follows **D-22** (e.g. Due soon = "Under 25% of SLA time left"), not a fixed number of hours. | `Card` ×4 |
 | **Status tabs** | All plus one tab per status, each with a count | `Tabs` (underline style) |
 | **Toolbar** | Search, Priority and Assignee facet filters, Awaiting reply toggle with a count badge | `Input`, `DropdownMenu` with checkbox items (facet filters), `Toggle`, `Badge` |
 | **Table** | Grouped by SLA bucket, collapsible groups, row selection | `Table`, `Checkbox` |
@@ -76,7 +76,7 @@ Status tabs follow the enum (`open`, `in_progress`, `pending`, `resolved`, `clos
 - **Group order is fixed:** Overdue → Due soon → On schedule → Resolved. Use a custom sort on `slaState`, not alphabetical.
 - **Group header row** shows the bucket badge, ticket count, "N unassigned" warning (if any), an avatar stack of assignees, and a collapse chevron. Resolved (which holds `resolved` and `closed` tickets) starts collapsed.
 - **Within a group,** rows sort by time left on the SLA, least first.
-- **Filters combine with AND:** status tab, search (title, ticket ID, requester name), priority facet, assignee facet (including "Unassigned"), Awaiting reply, SLA bucket (health bar / stat cards). Keep them in one filter state.
+- **Filters combine with AND:** status tab, search (title, ticket ID, requester name), priority facet, assignee facet (including "Unassigned"), Awaiting reply. Keep them in one filter state.
 - **Faceted counts:** each count (tabs, Awaiting reply badge, buckets) respects every other active filter but not its own.
 - **"Awaiting reply"** means the latest comment's author has `perm_level = 'user'`. This reads the author's *current* level, not their level when they commented. A ticket with no comments also counts as awaiting a reply (**D-28**).
 - **Filtering stays in the browser.** Fetch all visible tickets with React Query and let TanStack do the rest. Move it to the API only if ticket volume reaches the thousands.
@@ -168,7 +168,7 @@ All schema changes go through Supabase CLI migrations (**D-12**). Once D-08 has 
 4. SLA util + `useNow()` clock + SLA cell.
 5. Grouping by `slaState`, fixed group order, sort within groups.
 6. Filters, tabs, search and faceted counts.
-7. Health bar and stat cards (click to filter).
+7. Health bar and stat cards (display only; Resolved deferred, **D-37**).
 8. Inline priority and status edits, with permission-aware status options.
 9. Assignee picker (after Phase 2 assign/unassign).
 

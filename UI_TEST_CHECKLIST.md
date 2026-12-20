@@ -17,6 +17,8 @@ Tick each box as it passes. If one fails, note what happened under **Notes** at 
 
 ## 2. Create a ticket (`/tickets`)
 
+_The inline form on `/tickets` was replaced by the New ticket dialog (D-38). These checks passed with the old form; recheck them through the dialog in 2a._
+
 - [ Y] Create a ticket with a title, description and priority. It appears in the list
 - [Y ] Create one without choosing a priority. It defaults to **Medium**
 - [ Y] The new ticket has `response_due_at` and `resolution_due_at` set (Supabase)
@@ -30,6 +32,18 @@ Tick each box as it passes. If one fails, note what happened under **Notes** at 
 - [ ] As a `user`: no Assignee field
 - [ ] As an `agent`/`admin`: Assignee lists agents and admins. Picking one creates the ticket assigned to them, and its history shows **created** then **assigned**
 - [ ] Stop the backend and submit: an error shows in the dialog and it stays open
+
+### 2b. My Tickets (`/tickets`, D-38)
+
+- [ ] The sidebar link reads **My Tickets** and opens `/tickets`
+- [ ] As a `user`: every ticket you created is listed, and nothing else
+- [ ] As an `agent`/`admin`: only tickets you created are listed, not the whole queue (the dashboard still shows all)
+- [ ] No row checkboxes, no Requester column, no Assignee filter, no Awaiting reply toggle or orange highlight
+- [ ] Status tabs, search and the Priority filter work, with counts
+- [ ] The SLA countdown ticks, and clicking a title opens the ticket
+- [ ] **New ticket** on this page creates a ticket that appears here and on the dashboard without a reload
+- [ ] With no tickets: "You haven't raised any tickets yet."
+- [ ] The dashboard table looks and works as before (checkboxes, Requester, Assignee filter, Awaiting reply)
 
 ## 3. View a ticket (`/ticket/:id`)
 
@@ -102,7 +116,7 @@ Needs a second account with `perm_level` set to `agent` or `admin` in Supabase.
 
 - **Fixed:** renamed `UserAuth` → `useAuth`. Rechecked: sign-in and sign-up now land on `/dashboard`, and Landing's Dashboard, Manage Account and Ticket links work without a reload. Signing out from Landing and then opening `/tickets` or `/dashboard` goes to `/landing`. The Hooks-order error is gone
 - **Fixed:** Landing's **Ticket** link now goes to `/tickets` (it went to `/ticket`, which has no route)
-- Still open: the sidebar user menu's **Log out** item has no click handler, so it does nothing
+- **Fixed (not yet rechecked in the browser):** the sidebar user menu's **Log out** item now signs out and goes to `/signin`
 
 ### Other observations
 

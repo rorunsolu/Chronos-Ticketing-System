@@ -33,6 +33,12 @@ export interface AuthContextValue {
         data: { user: User | null; session: Session | null };
       }
   >;
+  // Redirects to Google; on success the browser leaves the page, so the
+  // promise only resolves with a value when the redirect couldn't start.
+  signInWithGoogle: () => Promise<{ sucesses: boolean; error?: AuthError }>;
+  // Supabase anonymous sign-in (D-41). On success the new session reaches
+  // `session` through onAuthStateChange, and App.tsx routes to / (the dashboard).
+  signInAsGuest: () => Promise<{ sucesses: boolean; error?: AuthError }>;
   signOut: () => Promise<void>;
   signUpUser: (
     email: string,
@@ -77,6 +83,17 @@ export type Ticket = {
   first_responded_at: string | null;
   response_due_at: string | null;
   resolution_due_at: string | null;
+};
+
+// One row of GET /api/tickets (dashboard table). Keep in sync with TicketListRow in ticketService.ts.
+export type TicketListRow = Ticket & {
+  requester_name: string | null;
+  // SLA window lengths from the ticket's policy; null if it has no policy
+  first_response_minutes: number | null;
+  resolution_minutes: number | null;
+  // Latest comment; null when there are no comments
+  last_comment_at: string | null;
+  last_comment_perm_level: PermLevel | null;
 };
 
 export type TicketStatus =

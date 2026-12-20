@@ -55,6 +55,21 @@ export type TicketPriority = "low" | "medium" | "high" | "urgent";
 // so the UI doesn't need a users lookup. null when unassigned (or the assignee has no name).
 export type TicketWithAssignee = Ticket & { assignee_name: string | null };
 
+// One row of GET /api/tickets (the dashboard table, DASHBOARD_REQUIREMENTS.md §7).
+// Keep in sync with TicketListRow in frontend/src/common/types.ts.
+export type TicketListRow = TicketWithAssignee & {
+  requester_name: string | null;
+  // SLA window lengths from the ticket's policy, for "% used" (window start = deadline − duration).
+  // null if the ticket has no policy.
+  first_response_minutes: number | null;
+  resolution_minutes: number | null;
+  // Latest comment, for "last activity" and Awaiting reply. null when there are no comments.
+  last_comment_at: string | null;
+  last_comment_perm_level: PermLevel | null;
+};
+
+type PermLevel = "user" | "agent" | "admin";
+
 // TODO: Unified type file across backlend and frontend?
 // TODO: Check the default priotiry stuff and see if it makes sense across both FE and BE
 
@@ -63,12 +78,33 @@ export type TicketWithAssignee = Ticket & { assignee_name: string | null };
 // it's false, so only `created_by = $1` decides. Same rule as canViewTicket.
 // LEFT JOIN keeps unassigned tickets (assigned_to NULL matches no user, so
 // assignee_name comes back NULL); a plain JOIN would drop them.
+// The same goes for the requester and the SLA policy joins.
+// LEFT JOIN LATERAL runs the subquery once per ticket and can refer to `t`: it picks
+// that ticket's newest comment (ORDER BY ... LIMIT 1) plus its author's perm_level.
+// ON true keeps tickets with no comments; their last_comment_* columns are NULL.
 export async function getVisibleTickets(actor: Actor) {
-  const result = await supabasePool.query<TicketWithAssignee>(
+  const result = await supabasePool.query<TicketListRow>(
     `
-      SELECT t.*, a.name AS assignee_name
+      SELECT
+        t.*,
+        a.name AS assignee_name,
+        r.name AS requester_name,
+        p.first_response_minutes,
+        p.resolution_minutes,
+        lc.created_at AS last_comment_at,
+        lc.perm_level AS last_comment_perm_level
       FROM public.tickets t
       LEFT JOIN public.users a ON a.id = t.assigned_to
+      LEFT JOIN public.users r ON r.id = t.created_by
+      LEFT JOIN public.sla_policies p ON p.id = t.sla_policy_id
+      LEFT JOIN LATERAL (
+        SELECT c.created_at, u.perm_level
+        FROM public.ticket_comments c
+        LEFT JOIN public.users u ON u.id = c.created_by
+        WHERE c.ticket_id = t.id
+        ORDER BY c.created_at DESC
+        LIMIT 1
+      ) lc ON true
       WHERE t.created_by = $1 OR $2::boolean
       ORDER BY t.created_at DESC
     `,

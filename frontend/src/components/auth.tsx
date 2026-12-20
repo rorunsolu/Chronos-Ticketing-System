@@ -36,7 +36,7 @@ export default function Auth({ authType }: { authType: string }) {
       const result = await signInUser(email, password);
 
       if (result.sucesses) {
-        navigate("/dashboard");
+        navigate("/");
         setEmail("");
         setPassword("");
         return;
@@ -63,7 +63,7 @@ export default function Auth({ authType }: { authType: string }) {
         setName("");
         setEmail("");
         setPassword("");
-        navigate("/dashboard");
+        navigate("/");
       } else {
         setError(authErrorMessage(result.error));
       }
@@ -135,7 +135,7 @@ export default function Auth({ authType }: { authType: string }) {
       <div className="flex flex-1 items-center justify-center py-8">
         <h1>Welcome!</h1>
         <div className="mt-2">
-          <Button onClick={() => navigate("/dashboard")}>Dashboard</Button>
+          <Button onClick={() => navigate("/")}>Dashboard</Button>
           <Button onClick={handleLogout}>Logout</Button>
         </div>
       </div>

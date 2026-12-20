@@ -26,22 +26,15 @@ const App = (): FunctionComponent => {
         <Route
           path="/"
           element={
-            <Navigate
-              to={session ? "/dashboard" : "/landing"}
-              replace
-            />
-          }
-        />
-
-        <Route
-          path="/dashboard"
-          element={
             session ? (
               <AuthenticatedLayout>
                 <Dashboard />
               </AuthenticatedLayout>
             ) : (
-              <Navigate to="/landing" />
+              <Navigate
+                to="/landing"
+                replace
+              />
             )
           }
         />
@@ -51,7 +44,7 @@ const App = (): FunctionComponent => {
           element={
             session ? (
               <Navigate
-                to="/dashboard"
+                to="/"
                 replace
               />
             ) : (

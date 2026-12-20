@@ -24,7 +24,7 @@ import { useAuth } from "@/context/AuthContext";
 import landingDashHero from "@/assets/LandingDashHero.png";
 
 // Public welcome page for signed-out visitors. App.tsx sends signed-in users
-// to /dashboard instead, so this page never needs to check the session.
+// to / (the dashboard) instead, so this page never needs to check the session.
 
 type Feature = {
   icon: LucideIcon;
@@ -75,7 +75,7 @@ const Landing = () => {
   const [guestError, setGuestError] = useState<string | null>(null);
 
   // D-41. No navigate on success: the new session makes App.tsx redirect
-  // /landing to /dashboard.
+  // /landing to / (the dashboard).
   const continueAsGuest = async () => {
     setGuestError(null);
     setGuestPending(true);

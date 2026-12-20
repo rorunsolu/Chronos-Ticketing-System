@@ -437,7 +437,7 @@ Today a staff `PATCH` from `resolved`/`closed` to another status logs `reopened`
 
 **Decision:**
 - Keep `/landing` as a public welcome page: a one-line pitch, Get started (→ `/signup`) and Sign in buttons, a dashboard screenshot, and four feature cards (tickets, assigning, SLAs, history). Built with the existing shadcn `Button` and `Card`.
-- Only signed-out visitors see it. `App.tsx` redirects signed-in users from `/landing` to `/dashboard`, so the page has no signed-in links or sign-out button of its own.
+- Only signed-out visitors see it. `App.tsx` redirects signed-in users from `/landing` to `/dashboard` (`/` since D-42), so the page has no signed-in links or sign-out button of its own.
 - Logging out still goes to `/signin`, not `/landing`.
 - The **Try the demo** button is cosmetic for now. Making it work is a separate `PLAN.md` item that needs its own decision (how guests get in, what they can change, resetting demo data).
 - **Updated 2026-12-19:** the hero now has two buttons, **Continue as guest** (primary) and **Sign in** (outline). Get started was removed and Try the demo was renamed. Guest access signs visitors into the full app, not a separate demo. Continue as guest is still cosmetic until guest login is built.
@@ -455,7 +455,7 @@ The sign in / sign up pages had a Google button with nothing wired to it. Supaba
 **Decision:**
 - One function, `signInWithGoogle` (`AuthProvider.tsx`), backs the button on both pages. Supabase creates the account the first time a Google user signs in, so sign up and sign in are the same call.
 - Keep supabase-js's default implicit flow. Don't switch `supabaseClient` to PKCE.
-- `redirectTo` is `${window.location.origin}/dashboard`, so the same code works locally and on Vercel. Both origins must be in Supabase's Redirect URLs list.
+- `redirectTo` is `${window.location.origin}/dashboard`, so the same code works locally and on Vercel. Both origins must be in Supabase's Redirect URLs list. Changed to `${window.location.origin}/` in D-42.
 - No migration: `handle_new_user` already reads `raw_user_meta_data->>'name'`, which Google sign-ins fill.
 - A Google sign-in with the email of an existing account relies on Supabase's automatic identity linking (one account, no second `public.users` row). Confirmed 2026-12-17.
 
@@ -479,3 +479,16 @@ The landing page's primary button, **Continue as guest** (D-39), has no click ha
 - Reset is deferred because the app is only shown to a few people for now.
 
 **Known costs (accepted):** guests see real users' tickets and names. Every visit adds an `auth.users` + `public.users` row. A guest who signs out can't get back into the same guest account.
+
+### D-42 · The dashboard lives at `/`; `/dashboard` is removed
+
+**Status:** Decided 2026-12-20
+`/` was a redirect-only route (to `/dashboard` or `/landing`). The dashboard should be the app's root.
+
+**Decision:**
+- `/` renders `Dashboard` for signed-in users and redirects to `/landing` otherwise. Sidebar, sign-in/sign-up and `/landing` (when signed in) all go to `/`.
+- `/dashboard` no longer exists (no redirect; old links hit no route).
+- Google sign-in's `redirectTo` (D-40) is now `${window.location.origin}/`.
+
+**Why:**
+- Keeping `/dashboard` as a redirect only for Google sign-in was considered. Not needed: Supabase's Redirect URLs list (checked 2026-12-20) already has exact `<origin>/` entries for both the frontend and `http://localhost:5173/`. The old `/dashboard` return address only matched in production (via `/**`); locally it didn't match, so Supabase would have fallen back to the Site URL.

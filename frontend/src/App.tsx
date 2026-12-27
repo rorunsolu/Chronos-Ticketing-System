@@ -5,10 +5,12 @@ import "@/index.css";
 import Account from "@/pages/Account";
 import LoginPage from "@/pages/LoginPage";
 import SignupPage from "@/pages/SignupPage";
+import Security from "@/pages/Security";
 import Tickets from "@/pages/Tickets";
 import { Route, Routes } from "react-router-dom";
 import type { FunctionComponent } from "@/common/types";
 import Landing from "@/pages/Landing";
+import NotFound from "@/pages/NotFound";
 import { useAuth } from "@/context/AuthContext";
 import { Navigate } from "react-router-dom";
 import Ticket from "./pages/Ticket";
@@ -74,12 +76,36 @@ const App = (): FunctionComponent => {
           }
         />
 
+        {/* Old URL for the profile page (D-46) */}
         <Route
           path="/account"
+          element={
+            <Navigate
+              to="/account/profile"
+              replace
+            />
+          }
+        />
+
+        <Route
+          path="/account/profile"
           element={
             session ? (
               <AuthenticatedLayout>
                 <Account session={session} />
+              </AuthenticatedLayout>
+            ) : (
+              <Navigate to="/landing" />
+            )
+          }
+        />
+
+        <Route
+          path="/account/security"
+          element={
+            session ? (
+              <AuthenticatedLayout>
+                <Security session={session} />
               </AuthenticatedLayout>
             ) : (
               <Navigate to="/landing" />
@@ -98,6 +124,11 @@ const App = (): FunctionComponent => {
               <Navigate to="/landing" />
             )
           }
+        />
+
+        <Route
+          path="*"
+          element={<NotFound />}
         />
       </Routes>
     </ThemeProvider>

@@ -8,7 +8,8 @@ import { isStaff } from "@/common/ticketRules";
 import { useAuth } from "@/context/AuthContext";
 import NewTicketDialog from "@/components/NewTicketDialog";
 import { SiteHeader } from "@/components/site-header";
-import SlaHealth from "@/components/SlaHealth";
+import SlaHealth, { SlaHealthSkeleton } from "@/components/SlaHealth";
+import TableSkeleton from "@/components/TableSkeleton";
 import TicketTable from "@/components/TicketTable";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -67,9 +68,18 @@ const Dashboard = () => {
     />
   );
 
+  // Same shape as the loaded staff view. Shown while the profile loads too:
+  // the permission level isn't known yet, and staff is the likelier case here.
+  const loadingSkeleton = (
+    <>
+      <SlaHealthSkeleton />
+      <TableSkeleton />
+    </>
+  );
+
   let content;
   if (profileLoading) {
-    content = <p className="text-muted-foreground">Loading…</p>;
+    content = loadingSkeleton;
   } else if (!staff) {
     // D-23: the table is for agents and admins; users keep their tickets list
     content = (
@@ -87,7 +97,7 @@ const Dashboard = () => {
       </Card>
     );
   } else if (ticketsLoading) {
-    content = <p className="text-muted-foreground">Loading tickets…</p>;
+    content = loadingSkeleton;
   } else if (error || !tickets) {
     content = <p className="text-destructive">Error loading tickets.</p>;
   } else {

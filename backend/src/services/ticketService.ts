@@ -55,10 +55,13 @@ export type TicketPriority = "low" | "medium" | "high" | "urgent";
 // so the UI doesn't need a users lookup. null when unassigned (or the assignee has no name).
 export type TicketWithAssignee = Ticket & { assignee_name: string | null };
 
+// GET /api/tickets/:id: also has the creator's name. Keep in sync with TicketDetail
+// in frontend/src/common/types.ts.
+export type TicketDetail = TicketWithAssignee & { requester_name: string | null };
+
 // One row of GET /api/tickets (the dashboard table, DASHBOARD_REQUIREMENTS.md §7).
 // Keep in sync with TicketListRow in frontend/src/common/types.ts.
-export type TicketListRow = TicketWithAssignee & {
-  requester_name: string | null;
+export type TicketListRow = TicketDetail & {
   // SLA window lengths from the ticket's policy, for "% used" (window start = deadline − duration).
   // null if the ticket has no policy.
   first_response_minutes: number | null;
@@ -164,16 +167,18 @@ export async function createTicket(
   });
 }
 
-// undefined if it doesn't exist or the actor can't see it (D-29: both are a 404)
+// undefined if it doesn't exist or the actor can't see it (D-29: both are a 404).
+// users is joined twice under different aliases: `a` is the assignee, `r` the requester.
 export async function getTicketById(
   id: string,
   actor: Actor,
-): Promise<TicketWithAssignee | undefined> {
-  const result = await supabasePool.query<TicketWithAssignee>(
+): Promise<TicketDetail | undefined> {
+  const result = await supabasePool.query<TicketDetail>(
     `
-      SELECT t.*, a.name AS assignee_name
+      SELECT t.*, a.name AS assignee_name, r.name AS requester_name
       FROM public.tickets t
       LEFT JOIN public.users a ON a.id = t.assigned_to
+      LEFT JOIN public.users r ON r.id = t.created_by
       WHERE t.id = $1
     `,
     [id],

@@ -1,15 +1,11 @@
 import { Moon, Sun } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { useTheme } from "@/components/theme-provider";
+import { useResolvedTheme, useTheme } from "@/components/theme-provider";
 
 export function ModeToggle() {
-  const { theme, setTheme } = useTheme();
-
-  const isDark =
-    theme === "dark" ||
-    (theme === "system" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const { setTheme } = useTheme();
+  const isDark = useResolvedTheme() === "dark";
 
   const toggleTheme = () => {
     setTheme(isDark ? "light" : "dark");

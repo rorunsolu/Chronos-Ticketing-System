@@ -1,5 +1,4 @@
 import express from "express";
-import { supabasePool } from "../db.js";
 import profileRoutes from "../routes/profileRoutes.js";
 import ticketRoutes from "../routes/ticketRoutes.js";
 import protectedRoutes from "../routes/protected.js";
@@ -14,16 +13,6 @@ app.use(express.json());
 
 app.get("/", (req, res) => {
   res.send("Hello mate");
-});
-
-app.get("/test-db", async (req, res) => {
-  try {
-    const result = await supabasePool.query("SELECT NOW()");
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "DB connection failed" });
-  }
 });
 
 app.use("/api/profile", profileRoutes);

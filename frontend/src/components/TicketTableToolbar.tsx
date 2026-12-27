@@ -48,7 +48,9 @@ function toggleValue<T>(list: T[], value: T, on: boolean): T[] {
 
 function Count({ value }: { value: number | undefined }) {
   return (
-    <span className="text-muted-foreground tabular-nums">{value ?? 0}</span>
+    <span className="min-w-5 rounded-md border border-primary/50 px-1.5 text-center text-xs leading-4 text-primary tabular-nums">
+      {value ?? 0}
+    </span>
   );
 }
 

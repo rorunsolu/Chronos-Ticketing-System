@@ -49,7 +49,7 @@ The browser talks to Supabase only to sign in. All data goes through the Express
 
 ## Run it locally
 
-You need Node.js 22.22.2 or later in the 22.x line (or 24.15+), and a [Supabase](https://supabase.com) project that already has the app's database schema.
+You need Node.js 22.22.2 or later in the 22.x line (or 24.15+), and a [Supabase](https://supabase.com) project. Use a new, empty one.
 
 ### 1. Install
 
@@ -81,7 +81,19 @@ VITE_SUPABASE_PUBLISHABLE_KEY=<publishable key>
 
 Vite can expose anything prefixed `VITE_` to the browser, so never put the connection string in this file.
 
-### 3. Set up sign-in
+### 3. Create the database tables
+
+From `backend/`, link your Supabase project and apply the migrations:
+
+```sh
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase db push
+```
+
+The project ref is the ID in your project's dashboard URL. `link` may ask for the database password you chose when creating the project.
+
+### 4. Set up sign-in
 
 In the Supabase dashboard, under **Authentication**:
 
@@ -90,7 +102,7 @@ In the Supabase dashboard, under **Authentication**:
 
 The API verifies tokens with Supabase's public signing keys, so the project must use asymmetric JWT signing keys, not the legacy JWT secret.
 
-### 4. Start both apps
+### 5. Start both apps
 
 In two terminals:
 

@@ -111,16 +111,18 @@ Not tied to a phase. Fix these before relying on the deployed (Vercel) app. Deta
 - [ ] Address all the Supabase security warnings (Dashboard → Advisors → Security Advisor). List each warning here first, then fix through migrations or settings. Some may involve RLS, which is partly commented out on `users` after earlier migration errors, so check those before changing anything
   - [x] **RLS Disabled in Public** (critical) on `tickets`, `ticket_comments`, `ticket_history`, `sla_policies`. Migration `20261227203450_enable_rls_on_all_tables.sql` applied 2026-12-27 (D-47). Checked: RLS on for all five tables, and the Data API refuses the publishable key on each
   - [x] **`users` policies** (found on the Policies page, not an advisor warning): "Users can update own profile" may let users change their own `perm_level`. Dropped by the same migration (checked: no policies left in `public`)
-  - [ ] **You:** check that Vercel's `SUPABASE_POSTGRESS_CONNECTION_STRING` logs in as `postgres` (or `postgres.<project-ref>`), and check `public.users` for admins/agents you don't recognise
-  - [ ] Rerun the Security Advisor (an info-level "RLS Enabled No Policy" is expected), then test sign-up, guest sign-in, and creating and commenting on a ticket
+  - [ ] **You:** check that Vercel's `SUPABASE_POSTGRESS_CONNECTION_STRING` logs in as `postgres` (or `postgres.<project-ref>`)
+  - [x] Check `public.users` for unfamiliar admins/agents. Done 2026-12-27: all recognised
+  - [x] Rerun the Security Advisor. Done 2026-12-27: no errors
+  - [ ] Test on Vercel: sign-up, guest sign-in, and creating and commenting on a ticket
   - [ ] List any remaining lower-severity advisor warnings here (only the critical ones have been looked at)
 
 ## Later / maybe
 
 - [~] Welcome page at `/landing` for signed-out visitors (D-39): pitch, four feature cards, Continue as guest / Sign in buttons (was Get started / Sign in / Try the demo; changed 2026-12-19). Signed-in users who open `/landing` go to `/dashboard` (2026-12-15)
   - [x] Replace the "Dashboard screenshot" placeholder with a real screenshot of the dashboard (`src/assets/LandingDashHero*.png`: desktop/mobile, light/dark)
-  - [x] Feature cards are a bento grid (wide/narrow cards, image on top, Learn more below), each with a screenshot (`src/assets/LandingFeature*.png`, made-up data). Done 2026-12-27
-  - [ ] The bento cards' **Learn more** buttons are cosmetic (no click handler). Decide where they go (a section further down the page, or a features page)
+  - [x] Feature cards are a bento grid (wide/narrow cards, image on top), each with a screenshot (`src/assets/LandingFeature*.png`, made-up data). Done 2026-12-27
+  - [x] Remove the bento cards' **Learn more** buttons, which did nothing (2026-12-27)
   - [x] **Make "Continue as guest" actually work (guest login into the full app).** Done 2026-12-19 (D-41): Supabase anonymous sign-in, guests are `agent` named "Guest" (migration `20261219194342`). Tested end to end: guest lands on `/dashboard`, sees all tickets, can assign and comment
   - [ ] **Reset guest data.** Decide how guest users and the tickets/comments they create get cleaned up (e.g. scheduled cleanup on `is_anonymous`, or a seeded demo dataset). Also hide guests from the assignee picker (`/api/users/assignable`). Note that guests who added an email are no longer `is_anonymous` (`CONTEXT.md` → Known issues)
     - [x] Decide the approach: re-seed a demo dataset (**D-44**)
@@ -132,7 +134,9 @@ Not tied to a phase. Fix these before relying on the deployed (Vercel) app. Deta
   - [x] Google Cloud OAuth client (own project, External, testing mode) + Google provider enabled in Supabase + redirect URLs (steps in `CONTEXT.md` → Google sign-in)
   - [x] Tested: Google sign-in and sign-up work (2026-12-17). An existing email/password user who signs in with Google keeps the same account (confirmed). Name fill-in and the cancelled-sign-in case are still listed in `CONTEXT.md` → Unverified assumptions
   - [ ] **You:** before sharing the app, publish the Google app (Google Auth Platform → Audience → Publish app); in testing mode only listed test users can sign in
-- [ ] Forgot password
+- [ ] Re-enable changing your password on the Security page. Disabled 2026-12-27 with a message under the fields, because the emailed code for sessions over 24 hours can't reach public users. Set up custom SMTP in Supabase, then set `PASSWORD_CHANGE_ENABLED` to `true` in `Security.tsx`
+- [ ] Forgot password. The dead link was removed from the sign-in and sign-up forms (2026-12-27); add it back on sign-in once the reset flow exists. Needs custom SMTP in Supabase first: the built-in mailer only sends to project team members
+- [x] 404 page for unknown URLs (`NotFound.tsx`), done 2026-12-27
 - [ ] Handle profanity or tickets created in bad faith. Decide the approach first (**D-43**, open)
 - [ ] Per-user action history on the Account page (idea from a comment in `types.ts`)
 

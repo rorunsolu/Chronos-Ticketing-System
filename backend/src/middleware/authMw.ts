@@ -41,19 +41,32 @@ export const requireAuth = async (
     });
   }
 
+  let payload: JWTPayload;
   try {
-    const { payload } = await jwtVerify(token, JWKS, {
+    ({ payload } = await jwtVerify(token, JWKS, {
       issuer: `${process.env.SUPABASE_URL}/auth/v1`,
       audience: "authenticated",
-    });
+    }));
+  } catch {
+    return res.status(401).json({ error: "Invalid or expired token" });
+  }
 
+  // Kept out of the token check on purpose: a database failure here is a server
+  // problem, not a bad token. When both shared one catch, a misnamed connection
+  // string env var on Vercel showed up as a 401 for every signed-in user, with
+  // nothing in the logs.
+  let permLevel: string | undefined;
+  try {
     const { rows } = await supabasePool.query(
       `select perm_level from public.users where id = $1`,
       [payload.sub],
     );
-    req.user = { ...payload, appRole: rows[0]?.perm_level };
-    next();
+    permLevel = rows[0]?.perm_level;
   } catch (err) {
-    return res.status(401).json({ error: "Invalid or expired token" });
+    console.error("requireAuth: failed to load perm_level", err);
+    return res.status(500).json({ error: "Server error" });
   }
+
+  req.user = { ...payload, appRole: permLevel };
+  next();
 };

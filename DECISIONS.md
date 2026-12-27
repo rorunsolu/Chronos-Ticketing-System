@@ -551,3 +551,20 @@ The sidebar is being split into **Work** (Dashboard, My Tickets) and **Account**
 - A Security link needs a page behind it, and changing your password is the one security action the app can offer without new backend work (Supabase Auth handles it).
 - Both account pages under `/account/...` keep the URLs consistent with the sidebar's Account section.
 - Showing the rules up front avoids a failed submit; Supabase enforces the same rules, so the UI isn't the only check.
+
+### D-47 · RLS on for every table, with no policies
+
+**Status:** Decided 2026-12-27 (migration applied the same day)
+Supabase's Security Advisor flagged RLS as disabled on `tickets`, `ticket_comments`, `ticket_history` and `sla_policies`. Supabase serves `public` over its Data API, and the publishable key is in the frontend bundle, so those tables could be reached without going through Express and its permission checks.
+
+**Decision:**
+- RLS is enabled on every `public` table with **no policies**, which denies the Data API roles (`anon`, `authenticated`). Table privileges are also revoked from both roles.
+- The two `users` policies ("Users can update own profile", "Users can view own profile") are dropped. They were created outside the migrations.
+- Every migration that creates a table must also enable RLS on it and revoke access from `anon` and `authenticated`.
+- Migration: `20261227203450_enable_rls_on_all_tables.sql`.
+
+**Why:**
+- The frontend only uses Supabase for auth. All data goes through the backend, which connects as `postgres` and bypasses RLS, so permission rules stay in the services instead of being repeated in SQL policies.
+- RLS limits rows, not columns: an "update own profile" policy may let users set their own `perm_level`. Not confirmed, because the policy's conditions and the table's grants weren't checked.
+
+**Trade-off:** reading data straight from the frontend with supabase-js (including realtime table changes) won't work unless grants and policies are added for it.

@@ -109,6 +109,11 @@ Not tied to a phase. Fix these before relying on the deployed (Vercel) app. Deta
 - [x] Fix the frontend Vercel build: every deploy failed because a plain `npm install` hit ERESOLVE (`@vitest/coverage-v8` 4.1.10 pinned `@vitest/browser` 4.1.10 while the other Vitest packages were on 4.1.12). Bumped coverage-v8 to 4.1.12 (`f033a83`)
 - [x] After deploying: check the backend logs and test the live endpoints while signed in (needs the env vars above; the unauthenticated 401 doesn't touch the DB). Done 2026-12-20: guest sign-in works in production
 - [ ] Address all the Supabase security warnings (Dashboard → Advisors → Security Advisor). List each warning here first, then fix through migrations or settings. Some may involve RLS, which is partly commented out on `users` after earlier migration errors, so check those before changing anything
+  - [x] **RLS Disabled in Public** (critical) on `tickets`, `ticket_comments`, `ticket_history`, `sla_policies`. Migration `20261227203450_enable_rls_on_all_tables.sql` applied 2026-12-27 (D-47). Checked: RLS on for all five tables, and the Data API refuses the publishable key on each
+  - [x] **`users` policies** (found on the Policies page, not an advisor warning): "Users can update own profile" may let users change their own `perm_level`. Dropped by the same migration (checked: no policies left in `public`)
+  - [ ] **You:** check that Vercel's `SUPABASE_POSTGRESS_CONNECTION_STRING` logs in as `postgres` (or `postgres.<project-ref>`), and check `public.users` for admins/agents you don't recognise
+  - [ ] Rerun the Security Advisor (an info-level "RLS Enabled No Policy" is expected), then test sign-up, guest sign-in, and creating and commenting on a ticket
+  - [ ] List any remaining lower-severity advisor warnings here (only the critical ones have been looked at)
 
 ## Later / maybe
 

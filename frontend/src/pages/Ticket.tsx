@@ -18,6 +18,7 @@ import {
   type AssignableUser,
   type PermLevel,
   type TicketComment,
+  type TicketDetail,
   type TicketHistoryEntry,
 } from "@/common/types";
 import { getSelectableStatuses, isStaff } from "@/common/ticketRules";
@@ -33,6 +34,22 @@ import { useState } from "react";
 //   priority?: string;
 //   status?: string;
 // };
+
+// Read-only line under the heading. updated_at moves on edits, closing and
+// assignment, but not on comments.
+function TicketMeta({
+  ticket,
+}: {
+  ticket: Pick<TicketDetail, "requester_name" | "created_at" | "updated_at">;
+}) {
+  return (
+    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+      <span>Submitted by {ticket.requester_name ?? "Unknown"}</span>
+      <span>Created {formatDateTime(ticket.created_at)}</span>
+      <span>Last updated {formatDateTime(ticket.updated_at)}</span>
+    </div>
+  );
+}
 
 const Ticket = () => {
   const queryClient = useQueryClient();
@@ -357,6 +374,7 @@ const Ticket = () => {
     <div className="p-6 space-y-6">
       <div className="rounded-lg border border-input bg-background p-6">
         <h2 className="text-lg font-semibold">Ticket Details</h2>
+        <TicketMeta ticket={ticketInfo} />
         <Separator className="my-4" />
 
         <form className="grid grid-cols-1 gap-6 md:grid-cols-3">

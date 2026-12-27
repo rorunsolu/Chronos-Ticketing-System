@@ -85,9 +85,14 @@ export type Ticket = {
   resolution_due_at: string | null;
 };
 
-// One row of GET /api/tickets (dashboard table). Keep in sync with TicketListRow in ticketService.ts.
-export type TicketListRow = Ticket & {
+// GET /api/tickets/:id. Keep in sync with TicketDetail in ticketService.ts.
+export type TicketDetail = Ticket & {
+  // Name of the user who created the ticket; null if they have no name
   requester_name: string | null;
+};
+
+// One row of GET /api/tickets (dashboard table). Keep in sync with TicketListRow in ticketService.ts.
+export type TicketListRow = TicketDetail & {
   // SLA window lengths from the ticket's policy; null if it has no policy
   first_response_minutes: number | null;
   resolution_minutes: number | null;

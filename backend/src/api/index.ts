@@ -1,5 +1,4 @@
 import express from "express";
-import { supabasePool } from "../db.js";
 import profileRoutes from "../routes/profileRoutes.js";
 import ticketRoutes from "../routes/ticketRoutes.js";
 import protectedRoutes from "../routes/protected.js";

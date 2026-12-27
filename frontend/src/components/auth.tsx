@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import { supabase } from "@/supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -17,7 +18,11 @@ export default function Auth({ authType }: { authType: string }) {
   const toggleVisibility = () => setIsVisible((prevState) => !prevState);
 
   // I added this
-  const [loading, setLoading] = useState(false);
+  // Which action is in progress, so only that button shows a spinner
+  const [pending, setPending] = useState<"email" | "google" | "logout" | null>(
+    null,
+  );
+  const loading = pending !== null;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +35,7 @@ export default function Auth({ authType }: { authType: string }) {
   const handleLogin = async (event: any) => {
     event.preventDefault();
     setError(null);
-    setLoading(true);
+    setPending("email");
 
     try {
       const result = await signInUser(email, password);
@@ -47,14 +52,14 @@ export default function Auth({ authType }: { authType: string }) {
       console.error(err);
       setError("Error logging in. Please try again.");
     } finally {
-      setLoading(false);
+      setPending(null);
     }
   };
 
   const handleSignUp = async (event: any) => {
     event.preventDefault();
     setError(null);
-    setLoading(true);
+    setPending("email");
 
     try {
       const result = await signUpUser(email, password, name);
@@ -71,13 +76,13 @@ export default function Auth({ authType }: { authType: string }) {
       console.error(err);
       setError("Error signing up. Please try again.");
     } finally {
-      setLoading(false);
+      setPending(null);
     }
   };
 
   const handleGoogle = async () => {
     setError(null);
-    setLoading(true);
+    setPending("google");
 
     try {
       const result = await signInWithGoogle();
@@ -85,12 +90,12 @@ export default function Auth({ authType }: { authType: string }) {
       // stays on. We only get here with an error if the redirect never started.
       if (!result.sucesses) {
         setError(authErrorMessage(result.error));
-        setLoading(false);
+        setPending(null);
       }
     } catch (err) {
       console.error(err);
       setError("Couldn't reach Google. Please try again.");
-      setLoading(false);
+      setPending(null);
     }
   };
 
@@ -119,13 +124,13 @@ export default function Auth({ authType }: { authType: string }) {
   const handleLogout = async () => {
     setEmail("");
     setPassword("");
-    setLoading(true);
+    setPending("logout");
     try {
       await signOut();
     } catch (err) {
       console.error(err);
     } finally {
-      setLoading(false);
+      setPending(null);
     }
     setClaims(null);
   };
@@ -170,7 +175,11 @@ export default function Auth({ authType }: { authType: string }) {
             disabled={loading}
             onClick={handleGoogle}
           >
-            <GoogleIcon className="h-4 w-4" />
+            {pending === "google" ? (
+              <Spinner />
+            ) : (
+              <GoogleIcon className="h-4 w-4" />
+            )}
             {authType === "signin"
               ? "Sign in with Google"
               : "Sign up with Google"}
@@ -277,7 +286,11 @@ export default function Auth({ authType }: { authType: string }) {
             type="submit"
           >
             {authType === "signin" ? "Sign in" : "Sign up"}
-            <ArrowRight className="h-4 w-4 relative top-[1px]" />
+            {pending === "email" ? (
+              <Spinner />
+            ) : (
+              <ArrowRight className="h-4 w-4 relative top-[1px]" />
+            )}
           </Button>
 
           {authType === "signin" ? (
@@ -302,8 +315,6 @@ export default function Auth({ authType }: { authType: string }) {
             </div>
           ) : null}
         </form>
-
-        {loading && <p>Loading...</p>}
       </div>
     </div>
   );

@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
   // Renamed: the page component below is also called Ticket, and the clash
@@ -35,6 +36,27 @@ import { useState } from "react";
 //   status?: string;
 // };
 
+// Placeholder cards for the Comments and History lists
+function EntryListSkeleton() {
+  return (
+    <div
+      className="space-y-3"
+      aria-busy="true"
+    >
+      {Array.from({ length: 3 }, (_, i) => (
+        <div
+          key={i}
+          className="space-y-2 rounded-md border border-input p-3"
+        >
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-3 w-24" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // Read-only line under the heading. updated_at moves on edits, closing and
 // assignment, but not on comments.
 function TicketMeta({
@@ -47,6 +69,58 @@ function TicketMeta({
       <span>Submitted by {ticket.requester_name ?? "Unknown"}</span>
       <span>Created {formatDateTime(ticket.created_at)}</span>
       <span>Last updated {formatDateTime(ticket.updated_at)}</span>
+    </div>
+  );
+}
+
+// Same layout as the loaded page: details form, then comments and history
+function TicketSkeleton() {
+  return (
+    <div
+      className="p-6 space-y-6"
+      aria-busy="true"
+      aria-label="Loading ticket"
+    >
+      <div className="rounded-lg border border-input bg-background p-6">
+        <Skeleton className="h-6 w-36" />
+        <Skeleton className="mt-2 h-4 w-full max-w-md" />
+        <Separator className="my-4" />
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="md:col-span-2 space-y-4">
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-12" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          </div>
+          <div className="space-y-4">
+            {Array.from({ length: 3 }, (_, i) => (
+              <div
+                key={i}
+                className="space-y-2"
+              >
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-9 w-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {["Comments", "History"].map((heading) => (
+          <div
+            key={heading}
+            className="rounded-lg border border-input bg-background p-4"
+          >
+            <h3 className="font-semibold mb-2">{heading}</h3>
+            <EntryListSkeleton />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -343,9 +417,10 @@ const Ticket = () => {
   // FIXME: Do i even need this to happen? The history tree can just use the json from changed_fields to manipulate the data shown in the UI?
   // FIXMED: History cards not displaying correct info
 
-  if (ticketLoading || commentsLoading) return <p>Loading...</p>;
+  // Only the ticket itself blocks the page. Comments and history load in
+  // their own panels below, each with its own skeleton.
+  if (ticketLoading) return <TicketSkeleton />;
   if (ticketError) return <p>Error: {ticketError.message}</p>;
-  if (historyLoading) return <p>Loading ticket history...</p>;
 
   const isUnchanged =
     title === ticketInfo.title &&
@@ -533,7 +608,9 @@ const Ticket = () => {
           {commentsError && <p>Error loading comments</p>}
 
           <div className="space-y-3">
-            {(comments ?? []).length === 0 ? (
+            {commentsLoading ? (
+              <EntryListSkeleton />
+            ) : (comments ?? []).length === 0 ? (
               <p>No comments yet</p>
             ) : (
               (comments ?? []).map((comment: TicketComment) => (
@@ -579,7 +656,9 @@ const Ticket = () => {
           {historyError && <p>Error loading history</p>}
 
           <div className="space-y-3">
-            {(ticketHistory ?? []).length === 0 ? (
+            {historyLoading ? (
+              <EntryListSkeleton />
+            ) : (ticketHistory ?? []).length === 0 ? (
               <p>No history yet</p>
             ) : (
               (ticketHistory ?? []).map((entry: TicketHistoryEntry) => (

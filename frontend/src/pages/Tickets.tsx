@@ -5,6 +5,7 @@ import type { TicketListRow } from "@/common/types";
 import { useAuth } from "@/context/AuthContext";
 import NewTicketDialog from "@/components/NewTicketDialog";
 import { SiteHeader } from "@/components/site-header";
+import TableSkeleton from "@/components/TableSkeleton";
 import TicketTable from "@/components/TicketTable";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -42,7 +43,7 @@ const Tickets = () => {
 
   let content;
   if (isLoading) {
-    content = <p className="text-muted-foreground">Loading tickets…</p>;
+    content = <TableSkeleton />;
   } else if (error || !tickets) {
     content = <p className="text-destructive">Error loading tickets.</p>;
   } else {

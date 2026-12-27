@@ -20,11 +20,36 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { PublicHeader } from "@/components/public-header";
+import { useResolvedTheme } from "@/components/theme-provider";
 import { useAuth } from "@/context/AuthContext";
-import landingDashHero from "@/assets/LandingDashHero.png";
+import LandingDashHeroDesktopDark from "@/assets/LandingDashHeroDesktopDark.png";
+import LandingDashHeroDesktopLight from "@/assets/LandingDashHeroDesktopLight.png";
+import LandingDashHeroMobileDark from "@/assets/LandingDashHeroMobileDark.png";
+import LandingDashHeroMobileLight from "@/assets/LandingDashHeroMobileLight.png";
+import LandingFeatureAssignDark from "@/assets/LandingFeatureAssignDark.png";
+import LandingFeatureAssignLight from "@/assets/LandingFeatureAssignLight.png";
+import LandingFeatureHistoryDark from "@/assets/LandingFeatureHistoryDark.png";
+import LandingFeatureHistoryLight from "@/assets/LandingFeatureHistoryLight.png";
+import LandingFeatureSlaDark from "@/assets/LandingFeatureSlaDark.png";
+import LandingFeatureSlaLight from "@/assets/LandingFeatureSlaLight.png";
+import LandingFeatureTicketsDark from "@/assets/LandingFeatureTicketsDark.png";
+import LandingFeatureTicketsLight from "@/assets/LandingFeatureTicketsLight.png";
 
 // Public welcome page for signed-out visitors. App.tsx sends signed-in users
 // to / (the dashboard) instead, so this page never needs to check the session.
+
+// One screenshot per theme; the page shows the one matching the current theme
+type ThemedImage = { light: string; dark: string };
+
+const heroDesktop: ThemedImage = {
+  light: LandingDashHeroDesktopLight,
+  dark: LandingDashHeroDesktopDark,
+};
+
+const heroMobile: ThemedImage = {
+  light: LandingDashHeroMobileLight,
+  dark: LandingDashHeroMobileDark,
+};
 
 type Feature = {
   icon: LucideIcon;
@@ -32,9 +57,9 @@ type Feature = {
   description: string;
   // Bento layout on md+ screens: "wide" spans 2 of the 3 columns
   span: "wide" | "narrow";
-  // Screenshot import (e.g. from "@/assets/..."). Leave unset to show the
-  // placeholder until a real screenshot exists.
-  image?: string;
+  // Screenshot imports (e.g. from "@/assets/..."). Leave unset to show the
+  // placeholder until real screenshots exist.
+  image?: ThemedImage;
 };
 
 const features: Feature[] = [
@@ -44,6 +69,7 @@ const features: Feature[] = [
     title: "Raise and track tickets",
     description:
       "Log a request in seconds, then follow it from open to resolved.",
+    image: { light: LandingFeatureTicketsLight, dark: LandingFeatureTicketsDark },
   },
   {
     span: "narrow",
@@ -51,6 +77,7 @@ const features: Feature[] = [
     title: "Assign to agents",
     description:
       "Agents pick up tickets or hand them to a teammate, so every request has an owner.",
+    image: { light: LandingFeatureAssignLight, dark: LandingFeatureAssignDark },
   },
   {
     span: "narrow",
@@ -58,6 +85,7 @@ const features: Feature[] = [
     title: "Stay ahead of SLAs",
     description:
       "Live countdowns and a health bar show what's overdue, what's due soon and what's on schedule.",
+    image: { light: LandingFeatureSlaLight, dark: LandingFeatureSlaDark },
   },
   {
     span: "wide",
@@ -65,12 +93,14 @@ const features: Feature[] = [
     title: "Full change history",
     description:
       "Every status change, assignment and comment is recorded, so you can see exactly what happened and when.",
+    image: { light: LandingFeatureHistoryLight, dark: LandingFeatureHistoryDark },
   },
 ];
 
 const Landing = () => {
   const navigate = useNavigate();
   const { signInAsGuest } = useAuth();
+  const theme = useResolvedTheme();
   const [guestPending, setGuestPending] = useState(false);
   const [guestError, setGuestError] = useState<string | null>(null);
 
@@ -122,18 +152,28 @@ const Landing = () => {
             </Button>
           </div>
           {guestError && (
-            <p role="alert" className="text-sm text-destructive">
+            <p
+              role="alert"
+              className="text-sm text-destructive"
+            >
               {guestError}
             </p>
           )}
         </section>
 
         <section className="overflow-hidden rounded-xl border shadow-2xl">
-          <img
-            src={landingDashHero}
-            alt="The Chronos Help Desk dashboard: an SLA health bar with overdue, due soon and on schedule counts above a table of tickets"
-            className="block w-full"
-          />
+          {/* 40rem matches Tailwind's sm breakpoint */}
+          <picture>
+            <source
+              media="(min-width: 40rem)"
+              srcSet={heroDesktop[theme]}
+            />
+            <img
+              src={heroMobile[theme]}
+              alt="The Chronos Help Desk dashboard: an SLA health bar with overdue, due soon and on schedule counts above a table of tickets"
+              className="block w-full"
+            />
+          </picture>
         </section>
 
         <section className="grid gap-4 md:grid-cols-3">
@@ -145,9 +185,9 @@ const Landing = () => {
               <CardContent className="flex-1">
                 {image ? (
                   <img
-                    src={image}
+                    src={image[theme]}
                     alt=""
-                    className="h-full min-h-48 w-full rounded-lg object-cover object-top ring-1 ring-foreground/10"
+                    className="h-full min-h-48 w-full rounded-lg object-cover object-top-left ring-1 ring-foreground/10"
                   />
                 ) : (
                   // Placeholder until there's a screenshot for this feature

@@ -118,8 +118,8 @@ Not tied to a phase. Fix these before relying on the deployed (Vercel) app. Deta
 ## Later / maybe
 
 - [~] Welcome page at `/landing` for signed-out visitors (D-39): pitch, four feature cards, Continue as guest / Sign in buttons (was Get started / Sign in / Try the demo; changed 2026-12-19). Signed-in users who open `/landing` go to `/dashboard` (2026-12-15)
-  - [x] Replace the "Dashboard screenshot" placeholder with a real screenshot of the dashboard (`src/assets/LandingDashHero.png`)
-  - [~] Feature cards are a bento grid (wide/narrow cards, image on top, Learn more below). **You:** take a screenshot for each of the four cards; then set `image` on its entry in `features` in `Landing.tsx` (they show a placeholder until then)
+  - [x] Replace the "Dashboard screenshot" placeholder with a real screenshot of the dashboard (`src/assets/LandingDashHero*.png`: desktop/mobile, light/dark)
+  - [x] Feature cards are a bento grid (wide/narrow cards, image on top, Learn more below), each with a screenshot (`src/assets/LandingFeature*.png`, made-up data). Done 2026-12-27
   - [ ] The bento cards' **Learn more** buttons are cosmetic (no click handler). Decide where they go (a section further down the page, or a features page)
   - [x] **Make "Continue as guest" actually work (guest login into the full app).** Done 2026-12-19 (D-41): Supabase anonymous sign-in, guests are `agent` named "Guest" (migration `20261219194342`). Tested end to end: guest lands on `/dashboard`, sees all tickets, can assign and comment
   - [ ] **Reset guest data.** Decide how guest users and the tickets/comments they create get cleaned up (e.g. scheduled cleanup on `is_anonymous`, or a seeded demo dataset). Also hide guests from the assignee picker (`/api/users/assignable`). Note that guests who added an email are no longer `is_anonymous` (`CONTEXT.md` → Known issues)

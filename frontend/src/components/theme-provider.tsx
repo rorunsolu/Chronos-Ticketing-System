@@ -74,3 +74,13 @@ export const useTheme = () => {
 
   return context;
 };
+
+// The theme actually on screen: "system" becomes the OS setting
+// eslint-disable-next-line react-refresh/only-export-components
+export const useResolvedTheme = (): "light" | "dark" => {
+  const { theme } = useTheme();
+  if (theme !== "system") return theme;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+};

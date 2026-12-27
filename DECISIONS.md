@@ -12,7 +12,17 @@ Status key:
 
 ## Open
 
-_None right now._
+### D-43 · Profanity and tickets created in bad faith
+
+**Status:** Open (raised 2026-12-20)
+Anyone can get in as a guest (D-41), so tickets, titles and comments with profanity, spam or abuse can be created by people the app owner doesn't know. Nothing checks for this today.
+
+**To decide:**
+- Scope: only profanity, or bad-intent content in general (spam, abuse, junk tickets)?
+- Approach: block on create (reject with an error), mask the words, flag for an agent/admin to review, or let admins hide/delete after the fact.
+- Which text: ticket title and description only, or comments too?
+- Who it applies to: everyone, or only guests.
+- How: a word list in a pure function in a service (testable, no new dependency), a library (new dependency), or an external moderation API (sends user text to a third party).
 
 ---
 
@@ -465,7 +475,7 @@ The sign in / sign up pages had a Google button with nothing wired to it. Supaba
 
 ### D-41 · Guest access: Supabase anonymous sign-in, guests are agents
 
-**Status:** Decided 2026-12-19 (how guest data gets reset is still open)
+**Status:** Decided 2026-12-19 (guest data reset: D-44)
 The landing page's primary button, **Continue as guest** (D-39), has no click handler. Guests are meant to get into the full app, not a cut-down demo.
 
 **Decision:**
@@ -492,3 +502,52 @@ The landing page's primary button, **Continue as guest** (D-39), has no click ha
 
 **Why:**
 - Keeping `/dashboard` as a redirect only for Google sign-in was considered. Not needed: Supabase's Redirect URLs list (checked 2026-12-20) already has exact `<origin>/` entries for both the frontend and `http://localhost:5173/`. The old `/dashboard` return address only matched in production (via `/**`); locally it didn't match, so Supabase would have fallen back to the Site URL.
+
+### D-44 · Guest data is reset by re-seeding a demo dataset
+
+**Status:** Decided 2026-12-20 (how the reset is triggered, and cleanup of guest users, are still open)
+D-41 left open how guest data gets reset. The production DB is also the only DB, and its existing tickets were test data.
+
+**Decision:**
+- A SQL script deletes **every** ticket (history first, because `ticket_history` has no cascade; comments cascade) and inserts a fixed demo dataset: realistic tickets with mixed statuses, priorities, assignees, comments and matching history entries, created by a few named demo accounts.
+- The script is re-runnable: running it again restores the same baseline.
+- First run: replace all existing tickets (chosen 2026-12-20).
+
+**Why:**
+- Guests land in an app that already looks in use, instead of an empty one or whatever earlier guests left behind.
+- A known baseline undoes junk or abusive guest content (see D-43) without moderating it item by item.
+
+**Known costs (accepted):** a reset also deletes tickets created by real signed-up accounts. Fine while the app is a portfolio demo; revisit if it gets real users.
+
+**Still open:** whether the reset is run by hand or scheduled (e.g. `pg_cron`), and whether it also deletes guest users and hides them from the assignee picker (PLAN.md → Reset guest data).
+
+### D-45 · The Account page is read-only for now
+
+**Status:** Decided 2026-12-21
+The Account page was a form for editing your name, with placeholder copy. It was redesigned from UI inspiration (profile header + label/value detail cards).
+
+**Decision:**
+- `/account` shows the profile and has no editing. Header: avatar (Google photo, otherwise a user icon), name, permission-level badge (`Guest` for anonymous users), email. Cards: **Personal details** (name, email) and **Account details** (permission level, sign-in method, email verified, account created, signed in).
+- Data comes from `GET /api/profile` plus Supabase's `session.user` (`is_anonymous`, `app_metadata.providers`, `user_metadata.avatar_url`, `email_confirmed_at`, `last_sign_in_at`). No backend changes.
+- `PATCH /api/profile` stays in the backend, unused by the frontend, for when editing comes back.
+- Left out of the inspo: personal fields the app doesn't need (date of birth, address, phone…), security settings it doesn't have (2FA, devices), notification preferences, and recent activity (PLAN.md → Later / maybe).
+
+**Why:**
+- Avoid extra work: a read-only page is enough for now.
+
+### D-46 · Account pages at `/account/profile` and `/account/security`; Security changes your password
+
+**Status:** Decided 2026-12-21
+The sidebar is being split into **Work** (Dashboard, My Tickets) and **Account** (Profile, Security) sections. Security had no page.
+
+**Decision:**
+- The profile page (D-45) moves from `/account` to `/account/profile`. `/account/security` is the new Security page.
+- Security shows a change-password form to **email/password users only**. It lists the rules next to the field, matching the Supabase Email provider settings (checked 2026-12-21): at least 6 characters, at least one letter and at least one digit.
+- **Guests and Google-only users** don't get the form. The page tells them they can't change a password here instead (guests have no password; Google-only users sign in through Google).
+- **Users with both email/password and Google linked** get the form: they have a password, so they need a way to rotate it. The check is "`app_metadata.providers` includes `email` and the user isn't anonymous". Checked 2026-12-27: a linked account lists both `email` and `google` in `providers` (it gets the form).
+- Supabase settings this depends on: **Secure password change** is on (sessions older than 24 hours must reauthenticate with an emailed 6-digit code that expires after 200 seconds); **Require current password** is on (turned on 2026-12-21), so the form asks for the current password above the new-password fields and sends it as `current_password`.
+
+**Why:**
+- A Security link needs a page behind it, and changing your password is the one security action the app can offer without new backend work (Supabase Auth handles it).
+- Both account pages under `/account/...` keep the URLs consistent with the sidebar's Account section.
+- Showing the rules up front avoids a failed submit; Supabase enforces the same rules, so the UI isn't the only check.

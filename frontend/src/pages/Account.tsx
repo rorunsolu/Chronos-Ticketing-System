@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getAvatarUrl } from "@/common/avatar";
 import type { PermLevel } from "@/common/types";
 import { formatDateTime } from "@/common/utilities";
 
@@ -160,8 +161,7 @@ const AccountPage = ({ session }: { session: Session }) => {
 
   const user = session.user;
   const isGuest = user.is_anonymous === true;
-  // Google puts the profile photo in user_metadata; email sign-ups have none
-  const avatarUrl: string | undefined = user.user_metadata?.avatar_url;
+  const avatarUrl = getAvatarUrl(user);
   const name = profile.name || "No name set";
   const email = isGuest ? "None (guest account)" : (profile.email ?? "None");
 

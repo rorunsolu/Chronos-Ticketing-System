@@ -1,20 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowRightIcon,
-  ArrowUpRightIcon,
-  HistoryIcon,
-  TicketIcon,
-  TimerIcon,
-  UserCheckIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -52,20 +43,16 @@ const heroMobile: ThemedImage = {
 };
 
 type Feature = {
-  icon: LucideIcon;
   title: string;
   description: string;
   // Bento layout on md+ screens: "wide" spans 2 of the 3 columns
   span: "wide" | "narrow";
-  // Screenshot imports (e.g. from "@/assets/..."). Leave unset to show the
-  // placeholder until real screenshots exist.
-  image?: ThemedImage;
+  image: ThemedImage;
 };
 
 const features: Feature[] = [
   {
     span: "wide",
-    icon: TicketIcon,
     title: "Raise and track tickets",
     description:
       "Log a request in seconds, then follow it from open to resolved.",
@@ -73,7 +60,6 @@ const features: Feature[] = [
   },
   {
     span: "narrow",
-    icon: UserCheckIcon,
     title: "Assign to agents",
     description:
       "Agents pick up tickets or hand them to a teammate, so every request has an owner.",
@@ -81,7 +67,6 @@ const features: Feature[] = [
   },
   {
     span: "narrow",
-    icon: TimerIcon,
     title: "Stay ahead of SLAs",
     description:
       "Live countdowns and a health bar show what's overdue, what's due soon and what's on schedule.",
@@ -89,7 +74,6 @@ const features: Feature[] = [
   },
   {
     span: "wide",
-    icon: HistoryIcon,
     title: "Full change history",
     description:
       "Every status change, assignment and comment is recorded, so you can see exactly what happened and when.",
@@ -177,42 +161,22 @@ const Landing = () => {
         </section>
 
         <section className="grid gap-4 md:grid-cols-3">
-          {features.map(({ icon: Icon, title, description, span, image }) => (
+          {features.map(({ title, description, span, image }) => (
             <Card
               key={title}
               className={cn("gap-4", span === "wide" && "md:col-span-2")}
             >
               <CardContent className="flex-1">
-                {image ? (
-                  <img
-                    src={image[theme]}
-                    alt=""
-                    className="h-full min-h-48 w-full rounded-lg object-cover object-top-left ring-1 ring-foreground/10"
-                  />
-                ) : (
-                  // Placeholder until there's a screenshot for this feature
-                  <div className="flex h-full min-h-48 flex-col items-center justify-center gap-3 rounded-lg bg-muted/40 bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[16px_16px] text-muted-foreground ring-1 ring-foreground/10">
-                    <div className="flex size-10 items-center justify-center rounded-lg bg-background ring-1 ring-foreground/10">
-                      <Icon className="size-5 text-foreground" />
-                    </div>
-                    <span className="text-xs">Screenshot coming soon</span>
-                  </div>
-                )}
+                <img
+                  src={image[theme]}
+                  alt=""
+                  className="h-full min-h-48 w-full rounded-lg object-cover object-top-left ring-1 ring-foreground/10"
+                />
               </CardContent>
               <CardHeader>
                 <CardTitle className="text-lg">{title}</CardTitle>
                 <CardDescription>{description}</CardDescription>
               </CardHeader>
-              <CardFooter>
-                {/* Cosmetic for now: no click handler */}
-                <Button
-                  variant="link"
-                  className="h-auto px-0 text-foreground"
-                >
-                  Learn more
-                  <ArrowUpRightIcon data-icon="inline-end" />
-                </Button>
-              </CardFooter>
             </Card>
           ))}
         </section>

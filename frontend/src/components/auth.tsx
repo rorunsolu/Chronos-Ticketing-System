@@ -233,12 +233,7 @@ export default function Auth({ authType }: { authType: string }) {
             </div>
 
             <div>
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-                <a className="text-primary text-sm hover:underline">
-                  Forgot password?
-                </a>
-              </div>
+              <Label htmlFor="password">Password</Label>
               <div className="relative mt-2.5">
                 <Input
                   className="ps-9 pe-9"

@@ -72,6 +72,34 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
     return { sucesses: true };
   };
 
+  // D-46: see AuthContextValue in common/types.ts for the reauthentication flow
+  const updatePassword = async (
+    password: string,
+    currentPassword: string,
+    nonce?: string,
+  ) => {
+    const { error } = await supabase.auth.updateUser({
+      password,
+      current_password: currentPassword,
+      ...(nonce ? { nonce } : {}),
+    });
+
+    if (error) {
+      return { sucesses: false, error };
+    }
+    return { sucesses: true };
+  };
+
+  const sendReauthenticationCode = async () => {
+    const { error } = await supabase.auth.reauthenticate();
+
+    if (error) {
+      console.log("Reauthentication error", error);
+      return { sucesses: false, error };
+    }
+    return { sucesses: true };
+  };
+
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
 
@@ -111,9 +139,13 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
         signInWithGoogle,
         signInAsGuest,
         signOut,
+        updatePassword,
+        sendReauthenticationCode,
       }}
     >
-      {loading ? <div>Loading...</div> : children}
+      {/* Restoring the session reads local storage and is near-instant, so
+          render nothing rather than flash a loading message */}
+      {loading ? null : children}
     </AuthContext.Provider>
   );
 };

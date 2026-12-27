@@ -40,6 +40,21 @@ export interface AuthContextValue {
   // `session` through onAuthStateChange, and App.tsx routes to / (the dashboard).
   signInAsGuest: () => Promise<{ sucesses: boolean; error?: AuthError }>;
   signOut: () => Promise<void>;
+  // Change the signed-in user's password (D-46). With Supabase's "Secure
+  // password change" on, sessions over 24 hours old fail with error code
+  // reauthentication_needed: call sendReauthenticationCode, then call this
+  // again with the emailed code as `nonce`. Supabase's "Require current
+  // password" is also on, so `currentPassword` is always needed.
+  updatePassword: (
+    password: string,
+    currentPassword: string,
+    nonce?: string,
+  ) => Promise<{ sucesses: boolean; error?: AuthError }>;
+  // Emails the signed-in user a one-time code to use as updatePassword's nonce
+  sendReauthenticationCode: () => Promise<{
+    sucesses: boolean;
+    error?: AuthError;
+  }>;
   signUpUser: (
     email: string,
     password: string,

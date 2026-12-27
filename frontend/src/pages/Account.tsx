@@ -1,33 +1,129 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import type { Session } from "@supabase/supabase-js";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { Session, User } from "@supabase/supabase-js";
+import { BadgeCheckIcon, UserIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
-type ProfileData = {
-  name: string;
-  email: string;
-  permLevel: string;
+import { SiteHeader } from "@/components/site-header";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { PermLevel } from "@/common/types";
+import { formatDateTime } from "@/common/utilities";
+
+// The current user's public.users row, from GET /api/profile
+type Profile = {
+  id: string;
+  name: string | null;
+  email: string | null;
+  perm_level: PermLevel;
+  created_at: string;
 };
 
+const PERM_LEVEL_LABELS: Record<PermLevel, string> = {
+  user: "User",
+  agent: "Agent",
+  admin: "Admin",
+};
+
+const PROVIDER_LABELS: Record<string, string> = {
+  email: "Email and password",
+  google: "Google",
+};
+
+// How the user signs in, from the Supabase auth user (not public.users).
+// A user who linked Google to an email account has both providers.
+function signInMethodLabel(user: User): string {
+  if (user.is_anonymous) return "Guest";
+  const providers: string[] = user.app_metadata.providers ?? [];
+  if (providers.length === 0) return "Unknown";
+  return providers.map((p) => PROVIDER_LABELS[p] ?? p).join(" and ");
+}
+
+// One label/value row in a details card
+function DetailRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[minmax(0,9rem)_1fr] gap-4 px-(--card-spacing) py-3 sm:grid-cols-[minmax(0,11rem)_1fr]">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words">{children}</dd>
+    </div>
+  );
+}
+
+function DetailsCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card
+      size="sm"
+      className="gap-0 pb-0"
+    >
+      <CardHeader className="border-b">
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <dl className="divide-y">{children}</dl>
+    </Card>
+  );
+}
+
+// Same layout as the loaded page: avatar and name, then the two cards
+function AccountSkeleton() {
+  return (
+    <>
+      <SiteHeader />
+      <main
+        className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 lg:p-6"
+        aria-busy="true"
+        aria-label="Loading your account"
+      >
+        <section className="flex flex-col items-center gap-2 py-10">
+          <Skeleton className="size-24 rounded-full" />
+          <Skeleton className="mt-2 h-8 w-48" />
+          <Skeleton className="h-4 w-56" />
+        </section>
+
+        <div className="grid items-start gap-6 md:grid-cols-2">
+          {[2, 5].map((rows, card) => (
+            <Card
+              key={card}
+              size="sm"
+              className="gap-0 pb-0"
+            >
+              <CardHeader className="border-b">
+                <Skeleton className="h-5 w-32" />
+              </CardHeader>
+              <div className="divide-y">
+                {Array.from({ length: rows }, (_, i) => (
+                  <div
+                    key={i}
+                    className="grid grid-cols-[minmax(0,9rem)_1fr] gap-4 px-(--card-spacing) py-3 sm:grid-cols-[minmax(0,11rem)_1fr]"
+                  >
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-4 w-36" />
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ))}
+        </div>
+      </main>
+    </>
+  );
+}
+
+// Read-only for now (D-45): the page shows the profile but has no editing
 const AccountPage = ({ session }: { session: Session }) => {
-  // Only the fields the user has typed into. Anything not in here shows the
-  // server value (see formData below), so nothing is copied into state on load.
-  const [draft, setDraft] = useState<
-    Partial<Pick<ProfileData, "name" | "email">>
-  >({});
-
-  const queryClient = useQueryClient();
-
-  // 1. React Query gets the data from DB
-  // 2. Use RQ data variable to display data in form fields
-  // 3. Typing into a form field stores the change in `draft`
-  // 4. Submtting form calls RQ mutate to use updateProfile function
-  // 5. updateProfile function makes a request to backend to update the DB with the formData
-
-  const getProfile = async () => {
+  const getProfile = async (): Promise<Profile> => {
     const response = await fetch("/api/profile", {
       headers: {
         Authorization: `Bearer ${session.access_token}`,
@@ -41,48 +137,6 @@ const AccountPage = ({ session }: { session: Session }) => {
     return response.json();
   };
 
-  const updateProfile = async (data: ProfileData) => {
-    // the data parameter is the formData state variable
-    const response = await fetch("/api/profile", {
-      method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
-        //! NEED TO DEAL WITH THE ABOVE
-        "Content-Type": "application/json",
-      },
-      // Only the name is editable; permission level is admin-only (D-06)
-      body: JSON.stringify({ name: data.name }),
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to update profile");
-    }
-
-    return response.json();
-  };
-
-  // https://tanstack.com/query/latest/docs/framework/react/guides/mutations
-  // https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations
-
-  const mutation = useMutation({
-    mutationFn: updateProfile,
-    onSuccess: async () => {
-      // Clear the draft only once the new profile has arrived, so the fields
-      // don't flash back to the old values in between
-      await queryClient.invalidateQueries({ queryKey: ["profile"] });
-      setDraft({});
-      console.log("Profile updated successfully");
-    },
-    onError: (error) => {
-      console.error("Error updating profile:", error);
-    },
-  });
-
-  const onSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    mutation.mutate(formData);
-  };
-
   const {
     data: profile,
     isLoading,
@@ -92,15 +146,8 @@ const AccountPage = ({ session }: { session: Session }) => {
     queryFn: getProfile,
   });
 
-  // What the form shows: the user's edit if there is one, otherwise the server value
-  const formData: ProfileData = {
-    name: draft.name ?? profile?.name,
-    email: draft.email ?? profile?.email,
-    permLevel: profile?.perm_level,
-  };
-
   if (isLoading) {
-    return <p>Loading...</p>;
+    return <AccountSkeleton />;
   }
 
   if (error) {
@@ -111,102 +158,96 @@ const AccountPage = ({ session }: { session: Session }) => {
     return <p>Profile data could not be loaded.</p>;
   }
 
+  const user = session.user;
+  const isGuest = user.is_anonymous === true;
+  // Google puts the profile photo in user_metadata; email sign-ups have none
+  const avatarUrl: string | undefined = user.user_metadata?.avatar_url;
+  const name = profile.name || "No name set";
+  const email = isGuest ? "None (guest account)" : (profile.email ?? "None");
+
   return (
-    <div className="flex items-center justify-center p-10">
-      <form onSubmit={onSubmit}>
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
-          <div>
-            <h2 className="text-balance font-semibold text-foreground dark:text-foreground">
-              Personal information
-            </h2>
-            <p className="mt-1 text-pretty text-muted-foreground text-sm leading-6 dark:text-muted-foreground">
-              Lorem ipsum dolor sit amet, consetetur sadipscing elitr.
+    <>
+      <SiteHeader />
+
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 lg:p-6">
+        <section className="relative isolate flex flex-col items-center gap-2 overflow-hidden py-10 text-center">
+          {/* Decorative grid that fades out towards the edges */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-size-[40px_40px] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_70%)]"
+          />
+
+          <Avatar className="size-24">
+            <AvatarImage
+              src={avatarUrl}
+              alt={name}
+            />
+            <AvatarFallback>
+              <UserIcon className="size-10" />
+            </AvatarFallback>
+          </Avatar>
+
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+            <h1 className="text-2xl font-semibold">{name}</h1>
+            <Badge variant={isGuest ? "outline" : "secondary"}>
+              {isGuest ? "Guest" : PERM_LEVEL_LABELS[profile.perm_level]}
+            </Badge>
+          </div>
+
+          {!isGuest && profile.email && (
+            <p className="text-muted-foreground">{profile.email}</p>
+          )}
+
+          {isGuest && (
+            <p className="max-w-md text-sm text-muted-foreground">
+              Guest accounts are temporary. Once you sign out, you can't get
+              back into this one.
             </p>
-          </div>
+          )}
+        </section>
 
-          <div className="sm:max-w-3xl md:col-span-2">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
-              <div className="col-span-full sm:col-span-3">
-                <Field className="gap-2">
-                  <FieldLabel htmlFor="first-name">First name</FieldLabel>
-                  <Input
-                    autoComplete="given-name"
-                    id="first-name"
-                    name="first-name"
-                    placeholder="First name"
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        name: e.target.value,
-                      }))
-                    }
-                  />
-                </Field>
-              </div>
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <DetailsCard title="Personal details">
+            <DetailRow label="Name">{name}</DetailRow>
+            <DetailRow label="Email">{email}</DetailRow>
+          </DetailsCard>
 
-              <div className="col-span-full">
-                <Field className="gap-2">
-                  <FieldLabel htmlFor="email">Email</FieldLabel>
-                  <Input
-                    autoComplete="email"
-                    id="email"
-                    name="email"
-                    placeholder="emma@company.com"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        email: e.target.value,
-                      }))
-                    }
-                  />
-                </Field>
-              </div>
-
-              <div className="col-span-full sm:col-span-3">
-                <Field className="gap-2">
-                  <FieldLabel htmlFor="permLevel">Permission level</FieldLabel>
-                  <Input
-                    disabled
-                    id="permLevel"
-                    name="permLevel"
-                    //placeholder="Senior Manager"
-                    type="text"
-                    value={formData.permLevel}
-                  />
-                  <FieldDescription>
-                    Permission level can only be changed by system admin.
-                  </FieldDescription>
-                </Field>
-              </div>
-            </div>
-          </div>
+          <DetailsCard title="Account details">
+            <DetailRow label="Permission level">
+              <Badge variant="secondary">
+                {PERM_LEVEL_LABELS[profile.perm_level]}
+              </Badge>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Only an admin can change this.
+              </p>
+            </DetailRow>
+            <DetailRow label="Sign-in method">
+              {signInMethodLabel(user)}
+            </DetailRow>
+            {!isGuest && (
+              <DetailRow label="Email verified">
+                {user.email_confirmed_at ? (
+                  <Badge variant="secondary">
+                    <BadgeCheckIcon />
+                    Verified
+                  </Badge>
+                ) : (
+                  <Badge variant="outline">Not verified</Badge>
+                )}
+              </DetailRow>
+            )}
+            <DetailRow label="Account created">
+              {formatDateTime(profile.created_at)}
+            </DetailRow>
+            <DetailRow label="Signed in">
+              {user.last_sign_in_at
+                ? formatDateTime(user.last_sign_in_at)
+                : "Unknown"}
+            </DetailRow>
+          </DetailsCard>
         </div>
-
-        <Separator className="my-8" />
-
-        <div className="flex items-center justify-end space-x-4">
-          <Button
-            className="whitespace-nowrap"
-            type="button"
-            variant="outline"
-            //disabled={mutation.isLoading}
-          >
-            Go back
-          </Button>
-          <Button
-            className="whitespace-nowrap"
-            type="submit"
-            //disabled={loading}
-          >
-            Save changes
-          </Button>
-        </div>
-      </form>
-    </div>
+      </main>
+    </>
   );
 };
 

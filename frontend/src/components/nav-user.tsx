@@ -14,6 +14,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   EllipsisVerticalIcon,
   CircleUserRoundIcon,
@@ -23,16 +24,37 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 
+// Same size as the NavUser button, shown while the profile loads
+export function NavUserSkeleton() {
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <div
+          className="flex h-12 items-center gap-2 p-2"
+          aria-busy="true"
+          aria-label="Loading your profile"
+        >
+          <Skeleton className="size-8 shrink-0 rounded-lg" />
+          <div className="grid flex-1 gap-1.5">
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="h-3 w-32" />
+          </div>
+        </div>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
 export function NavUser({
   user,
 }: {
   user: {
     name: string;
     email: string;
-    avatar: string;
+    avatar?: string;
   };
 }) {
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
   const { signOut } = useAuth();
   const navigate = useNavigate();
 
@@ -55,7 +77,7 @@ export function NavUser({
               />
             }
           >
-            <Avatar className="size-8 rounded-lg grayscale">
+            <Avatar className="size-8 rounded-lg">
               <AvatarImage
                 src={user.avatar}
                 alt={user.name}
@@ -103,7 +125,8 @@ export function NavUser({
             <DropdownMenuGroup>
               <DropdownMenuItem>
                 <Link
-                  to="/account"
+                  to="/account/profile"
+                  onClick={() => setOpenMobile(false)}
                   className="flex items-center w-full gap-2"
                 >
                   <CircleUserRoundIcon />

@@ -32,6 +32,12 @@ import {
 } from "@/common/password";
 import { useAuth } from "@/context/AuthContext";
 
+// Off for now: sessions older than 24 hours need an emailed code (D-46), and
+// Supabase's built-in mailer only sends to the project's team. Set to true once
+// custom SMTP is set up in Supabase. Typed as boolean so TypeScript doesn't
+// treat the enabled branches as unreachable.
+const PASSWORD_CHANGE_ENABLED: boolean = false;
+
 // Turns a Supabase Auth error into a message for the form
 function passwordErrorMessage(error: AuthError): string {
   switch (error.code) {
@@ -74,7 +80,8 @@ function PasswordInput({
         aria-controls={id}
         aria-label={isVisible ? "Hide password" : "Show password"}
         aria-pressed={isVisible}
-        className="absolute inset-y-0 end-0 flex h-full w-9 items-center justify-center rounded-e-md text-muted-foreground/80 outline-none transition-[color,box-shadow] hover:text-foreground focus:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        disabled={props.disabled}
+        className="absolute inset-y-0 end-0 flex h-full w-9 items-center justify-center rounded-e-md text-muted-foreground/80 outline-none transition-[color,box-shadow] hover:text-foreground focus:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
         onClick={() => setIsVisible((prev) => !prev)}
       >
         <ToggleIcon
@@ -137,6 +144,7 @@ function ChangePasswordForm() {
 
   const passwordsMatch = password === confirm;
   const canSubmit =
+    PASSWORD_CHANGE_ENABLED &&
     currentPassword !== "" &&
     meetsPasswordRules(password) &&
     passwordsMatch &&
@@ -274,6 +282,7 @@ function ChangePasswordForm() {
           <FieldLabel htmlFor="current-password">Current password</FieldLabel>
           <PasswordInput
             id="current-password"
+            disabled={!PASSWORD_CHANGE_ENABLED}
             autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => {
@@ -286,6 +295,7 @@ function ChangePasswordForm() {
           <FieldLabel htmlFor="new-password">New password</FieldLabel>
           <PasswordInput
             id="new-password"
+            disabled={!PASSWORD_CHANGE_ENABLED}
             autoComplete="new-password"
             value={password}
             onChange={(e) => {
@@ -301,6 +311,7 @@ function ChangePasswordForm() {
           </FieldLabel>
           <PasswordInput
             id="confirm-password"
+            disabled={!PASSWORD_CHANGE_ENABLED}
             autoComplete="new-password"
             aria-invalid={confirm !== "" && !passwordsMatch}
             value={confirm}
@@ -313,6 +324,16 @@ function ChangePasswordForm() {
             <FieldError>The passwords don't match.</FieldError>
           )}
         </Field>
+        {!PASSWORD_CHANGE_ENABLED && (
+          <p className="flex gap-2 text-sm text-muted-foreground">
+            <InfoIcon
+              aria-hidden
+              className="mt-0.5 size-4 shrink-0"
+            />
+            Changing your password is temporarily disabled because of an issue
+            with our verification emails. This will be fixed in a future update.
+          </p>
+        )}
         {error && <FieldError>{error}</FieldError>}
         {success && (
           <p

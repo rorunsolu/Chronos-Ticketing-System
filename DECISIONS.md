@@ -552,6 +552,8 @@ The sidebar is being split into **Work** (Dashboard, My Tickets) and **Account**
 - Both account pages under `/account/...` keep the URLs consistent with the sidebar's Account section.
 - Showing the rules up front avoids a failed submit; Supabase enforces the same rules, so the UI isn't the only check.
 
+**Update 2026-12-27:** the form is disabled for now, with a message under the fields. Supabase's built-in mailer only sends to project team members, so public users would never get the emailed code. Re-enable it (`PASSWORD_CHANGE_ENABLED` in `Security.tsx`) once custom SMTP is set up.
+
 ### D-47 · RLS on for every table, with no policies
 
 **Status:** Decided 2026-12-27 (migration applied the same day)

@@ -16,16 +16,6 @@ app.get("/", (req, res) => {
   res.send("Hello mate");
 });
 
-app.get("/test-db", async (req, res) => {
-  try {
-    const result = await supabasePool.query("SELECT NOW()");
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "DB connection failed" });
-  }
-});
-
 app.use("/api/profile", profileRoutes);
 app.use("/api/protected", protectedRoutes);
 app.use("/api/tickets", ticketRoutes);

@@ -111,8 +111,6 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      console.log("Supabase session:", session);
-      console.log("Supabase user:", session?.user);
       setLoading(false);
     });
 
@@ -124,8 +122,6 @@ const AuthContextProviderV2: React.FC<AuthContextProviderProps> = ({
       if (event === "SIGNED_OUT") {
         queryClient.clear();
       }
-      console.log("Auth event:", event, "session:", session);
-      console.log("Auth user:", session?.user);
     });
   }, [queryClient]);
 
